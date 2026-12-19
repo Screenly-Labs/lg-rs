@@ -1,0 +1,19 @@
+[package]
+name = "lg-rs"
+version = "2026.12.1"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+description = "Synchronous RS-232 control of LG displays"
+repository = "https://github.com/Screenly-Labs/lg-rs"
+
+[features]
+default = ["serial"]
+serial = ["dep:serialport"]
+
+[dependencies]
+serialport = { version = "4", optional = true, default-features = false }
+thiserror = "2"
+
+[lints.rust]
+unsafe_code = "forbid"
