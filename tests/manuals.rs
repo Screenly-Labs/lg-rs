@@ -1,0 +1,492 @@
+//! Fixed examples and table-derived vectors independent of the record macros.
+use lg_rs::{Error, Monitor, commands::*, protocol::Request};
+use std::fmt::Debug;
+use std::io::{self, Read, Write};
+
+#[derive(Default)]
+struct Stream {
+    rx: &'static [u8],
+    tx: Vec<u8>,
+}
+impl Read for Stream {
+    fn read(&mut self, b: &mut [u8]) -> io::Result<usize> {
+        self.rx.read(b)
+    }
+}
+impl Write for Stream {
+    fn write(&mut self, b: &[u8]) -> io::Result<usize> {
+        self.tx.write(b)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+fn vector<R: Debug>(req: Request<R>, sent: &str, reply: &'static str) -> R {
+    let mut display = Monitor::new(
+        Stream {
+            rx: reply.as_bytes(),
+            ..Default::default()
+        },
+        1,
+    )
+    .unwrap();
+    let value = display.execute(req).unwrap();
+    let stream = display.into_inner();
+    assert_eq!(stream.tx, format!("{sent}\r").as_bytes());
+    assert!(stream.rx.is_empty());
+    value
+}
+
+#[test]
+fn generations() {
+    // 3828VA0305D p.46, power example for Set ID 3.
+    let power = plasma::Power { value: 1 }.write().unwrap();
+    assert_eq!(power.baud(), 2400);
+    assert_eq!(power.encode(3).unwrap(), b"p 3 1\r");
+    assert_eq!(power.decode(3, b"3:OKx1x").unwrap().value, 1);
+    assert_eq!(
+        vector(plasma::PowerSource::read(), "p 1 FF", "1:OKx4x").source,
+        4
+    );
+    assert!(matches!(power.decode(3, b"3:NGx"), Err(Error::NegativeAck)));
+    // MT-42PZ40/41 pp.23–24, 42PX3RV p.36 and LK59 section p.8.
+    assert_eq!(early_tv::Power::read().baud(), 115200);
+    assert!(matches!(
+        px::Power::read().decode(1, b"a 01 NG02x"),
+        Err(Error::Unsupported)
+    ));
+    assert!(px::Red { value: 81 }.write().is_err());
+    assert!(tv::Sharpness { value: 51 }.write().is_err());
+    assert_eq!(tv::Equalizer::new(5, 20).unwrap().value, 0x94);
+    assert!(tv::Equalizer::new(6, 20).is_err());
+    // LW47 p.154 omits the address. 50PC1DR PDF p.138 returns only five bytes.
+    vector(
+        lw::ThreeDSize {
+            option: 3,
+            value: 1,
+        }
+        .write()
+        .unwrap(),
+        "xv 01 03 01",
+        "v OK0301x",
+    );
+    assert_eq!(
+        vector(
+            dvr::tune(20, 20, 3, 0x82).unwrap(),
+            "ma 01 14 00 14 00 03 82",
+            "a 01 OK1400140003x"
+        ),
+        (20, 20, 3)
+    );
+    // 42LB7RF p.101.
+    assert_eq!(
+        vector(
+            lb::programme(199, false, true).unwrap(),
+            "ma 01 C7 00 00",
+            "a 01 OKC7x"
+        ),
+        199
+    );
+    assert!(lb::programme(100, false, false).is_err());
+    // MFL72107202 pp.34–36.
+    assert_eq!(
+        vector(
+            oled::priorities(&[0x90, 0x20]).unwrap(),
+            "mj 01 90 20",
+            "j 01 OK9020x"
+        ),
+        [0x90, 0x20]
+    );
+    assert!(
+        oled::Tune {
+            high: 0x27,
+            low: 0x10,
+            source: 0x10
+        }
+        .write()
+        .is_err()
+    );
+    vector(
+        oled::BlockDvb {
+            physical: 30,
+            high: 3,
+            low: 32,
+            source: 16,
+            block: 1,
+        }
+        .write()
+        .unwrap(),
+        "md 01 1E 03 20 10 01",
+        "d 01 OK1E03201001x",
+    );
+    // LED TV MFL71697902 p.33.
+    vector(
+        commercial_tv::Play { value: 1 }.write().unwrap(),
+        "sn 01 A8 01",
+        "n 01 OKa8 01x",
+    );
+}
+
+macro_rules! diagnostics {
+    ($profile:ident) => {
+        assert_eq!(
+            vector(
+                $profile::serial_number(),
+                "fy 01 FF",
+                "y 01 OKLG01234567890x"
+            ),
+            "LG01234567890"
+        );
+        assert_eq!(
+            vector($profile::software_version(), "fz 01 FF", "z 01 OK010203x"),
+            "010203"
+        );
+        assert_eq!(vector($profile::elapsed(), "dl 01 FF", "l 01 OK0100x"), 256);
+    };
+}
+#[test]
+fn identity() {
+    // Serial number, S/W version and elapsed time sections of each LG manual.
+    diagnostics!(m4224); // PDF pp.60,72–73
+    diagnostics!(m3204); // PDF pp.76,86–87
+    diagnostics!(m4214); // PDF pp.73,83–84
+    diagnostics!(wv); // pp.76–77
+    diagnostics!(ws); // pp.63,65
+    diagnostics!(signage); // webOS 3.2 p.63
+    diagnostics!(led); // webOS 4.0 LED p.70
+}
+
+// LG Digital Signage webOS 3.2 pp.66,69,72–75 and 4.0 LED pp.73,76,78–81.
+macro_rules! shared {
+    ($profile:ident) => {
+        let mode = IpMode::Manual {
+            address: [10, 177, 223, 241].into(),
+            mask: [255, 255, 254, 0].into(),
+            gateway: [10, 177, 222, 1].into(),
+        };
+        assert_eq!(
+            vector(
+                $profile::stage_ip(mode),
+                "sn 01 80 01 010177223241 255255254000 010177222001",
+                "n 01 OK8001010177223241255255254000010177222001x"
+            ),
+            mode
+        );
+        assert_eq!(
+            vector($profile::staged_ip(), "sn 01 80 FF", "n 01 OK8000x"),
+            IpMode::Auto
+        );
+        let dns = std::net::Ipv4Addr::new(156, 147, 35, 18);
+        assert_eq!(
+            vector(
+                $profile::stage_dns(dns),
+                "sn 01 81 156147035018",
+                "n 01 OK81156147035018x"
+            ),
+            dns
+        );
+        assert_eq!(
+            vector(
+                $profile::staged_dns(),
+                "sn 01 81 FF",
+                "n 01 OK81156147035018x"
+            ),
+            dns
+        );
+        assert_eq!(
+            vector(
+                $profile::current_network(),
+                "sn 01 82 FF",
+                "n 01 OK82010177223241255255254000010177222001156147035018x"
+            )
+            .len(),
+            48
+        );
+        assert_eq!(
+            vector(
+                $profile::priorities(&[0x90, 0xc0]).unwrap(),
+                "mj 01 90 C0",
+                "j 01 OK90C0x"
+            ),
+            [0x90, 0xc0]
+        );
+        assert_eq!(
+            vector(
+                $profile::brightness_at(Slot(1)).unwrap(),
+                "ss 01 F1 FF FF",
+                "s 01 OK071E46x"
+            )
+            .backlight,
+            70
+        );
+        assert_eq!(
+            vector($profile::brightness_list(), "ss 01 FF", "s 01 OK071E46x").len(),
+            1
+        );
+        vector(
+            $profile::delete_brightness(Delete::One(Slot(1))).unwrap(),
+            "ss 01 E1 FF FF",
+            "s 01 OKE1FFFFx",
+        );
+        vector(
+            $profile::delete_holiday(Delete::All).unwrap(),
+            "sn 01 9B E0",
+            "n 01 OK9BE0x",
+        );
+        vector(
+            $profile::holiday_at(Slot(2)).unwrap(),
+            "sn 01 9B F2 FF",
+            "n 01 OK9BF20F0101010201x",
+        );
+        assert!(
+            $profile::holiday_at(Slot(2))
+                .unwrap()
+                .decode(1, b"n 01 OK9BF10F0101010201x")
+                .is_err()
+        );
+        vector(
+            $profile::TileMode::grid(3, 2).unwrap().write().unwrap(),
+            "dd 01 32",
+            "d 01 OK32x",
+        );
+        vector(
+            $profile::MultiScreen::pip(0x90, 0x91, 0x92, 0xc0)
+                .write()
+                .unwrap(),
+            "xc 01 10 90 91 92 C0",
+            "c 01 OK 10909192C0x",
+        );
+    };
+}
+#[test]
+fn signage_frames() {
+    shared!(signage);
+    shared!(led);
+    // LG webOS 3.2 pp.74,77 and 4.0 LED p.89.
+    vector(
+        signage::weekly_at(Slot(1)).unwrap(),
+        "sn 01 9A F1 FF",
+        "n 01 OK9AF10108001000x",
+    );
+    vector(
+        signage::delete_weekly(Delete::All).unwrap(),
+        "sn 01 9A E0",
+        "n 01 OK9AE0x",
+    );
+    vector(
+        signage::change_pin([0; 4], [1; 4]).unwrap(),
+        "sn 01 A7 00001111",
+        "n 01 OKa7 00001111x",
+    );
+    vector(
+        led::change_password([0; 6], [1; 6]).unwrap(),
+        "sn 01 A7 000000 111111",
+        "n 01 OKa7 000000 111111x",
+    );
+    assert!(led::change_password([10; 6], [1; 6]).is_err());
+    // LG webOS 4.0 LED pp.74,85–86.
+    assert_eq!(
+        vector(led::fan_speeds(), "sv 01 09 FF", "v 01 OK0901002008x"),
+        [256, 8200]
+    );
+    assert_eq!(
+        vector(led::illumination(), "sv 01 17 FF", "v 01 OK1703E8x"),
+        1000
+    );
+    assert_eq!(vector(led::set_id(), "jx 01 FF", "x 01 OK31x"), 1);
+    assert_eq!(
+        led::set_id().decode(1000, b"x 3e8 OK31303030x").unwrap(),
+        1000
+    );
+    assert_eq!(
+        vector(led::change_id(1000).unwrap(), "jx 01 03 E8", "x 01 OK03E8x"),
+        1000
+    );
+    assert!(vector(
+        led::lcin_power(true),
+        "sn 01 B8 0001",
+        "n 01 OKB80001x"
+    ));
+    assert_eq!(
+        vector(
+            led::lcin_brightness(None).unwrap(),
+            "sn 01 B8 01FF",
+            "n 01 OKB80164x"
+        ),
+        100
+    );
+    assert_eq!(
+        vector(led::transfer("01").unwrap(), "sn 01 CB 01", "n 01 OKCB02x"),
+        "02"
+    );
+    assert!(led::transfer("01\r").is_err());
+    assert!(
+        led::BrightnessRange {
+            maximum: 0,
+            level: 6
+        }
+        .write()
+        .is_err()
+    );
+}
+#[test]
+fn timers() {
+    macro_rules! slots {
+        ($m:ident,$on:literal,$off:literal) => {
+            vector($m::timer_on_at(Slot(1)).unwrap(), "fd 01 F1 FF FF", $on);
+            vector($m::timer_off_at(Slot(1)).unwrap(), "fe 01 F1 FF FF", $off);
+            vector(
+                $m::delete_timer_on(Delete::All).unwrap(),
+                "fd 01 E0 FF FF",
+                "d 01 OKE0FFFFx",
+            );
+            vector(
+                $m::delete_timer_off(Delete::One(Slot(1))).unwrap(),
+                "fe 01 E1 FF FF",
+                "e 01 OKE1FFFFx",
+            );
+        };
+    }
+    // M3204C pp.79–81, M4214C pp.76–78, 84WS70MS pp.66–68, LED pp.84–85.
+    slots!(m3204, "d 01 OK3F0203x", "e 01 OK3F0203x");
+    slots!(m4214, "d 01 OK3F0203x", "e 01 OK3F0203x");
+    slots!(ws, "d 01 OKF1040203x", "e 01 OKF1040203x");
+    slots!(led, "d 01 OK040203x", "e 01 OK040203x");
+    vector(
+        m3204::timer_input_at(Slot(1)).unwrap(),
+        "fu 01 F1 FF",
+        "u 01 OKF102x",
+    );
+    vector(
+        m4214::timer_input_at(Slot(1)).unwrap(),
+        "fu 01 F1 FF",
+        "u 01 OKF102x",
+    );
+    vector(
+        ws::timer_input_at(Slot(1)).unwrap(),
+        "fu 01 F1 FF",
+        "u 01 OKF190x",
+    );
+    // M4224C/F pp.64–65.
+    vector(
+        m4224::TimerOn::at(2).unwrap(),
+        "fd 01 02 FF FF",
+        "d 01 OK020203x",
+    );
+    vector(
+        m4224::TimerOff::at(2).unwrap(),
+        "fe 01 02 FF FF",
+        "e 01 OK020203x",
+    );
+    // 65UH5J-H pp.110–111.
+    use uh::Capacity::*;
+    vector(
+        uh::timer_on_at(Sixteen, Slot(16)).unwrap(),
+        "fd 01 A1 FF FF",
+        "d 01 OK040203x",
+    );
+    vector(
+        uh::timer_off_at(TwentyOne, Slot(21)).unwrap(),
+        "fe 01 A6 FF FF",
+        "e 01 OK040203x",
+    );
+    vector(
+        uh::delete_timer_on(Sixteen, Delete::One(Slot(16))).unwrap(),
+        "fd 01 B1 FF FF",
+        "d 01 OKB1FFFFx",
+    );
+    vector(
+        uh::delete_timer_off(TwentyOne, Delete::One(Slot(21))).unwrap(),
+        "fe 01 B6 FF FF",
+        "e 01 OKB6FFFFx",
+    );
+    assert!(uh::timer_off_at(Sixteen, Slot(17)).is_err());
+}
+
+#[test]
+fn invalid_and_cross_profile_frames() {
+    // Digital Signage webOS 4.0 LED pp.65,72,74,78,89.
+    let req = led::Signal::read();
+    for frame in [
+        b"v 01 OK0301x",
+        b"v 02 OK0201x",
+        b"v 01 OK02FFx",
+        b"v 01 OK0201!",
+    ] {
+        assert!(matches!(req.decode(1, frame), Err(Error::InvalidReply)));
+    }
+    assert!(led::fan_speeds().decode(1, b"v 01 OK0900x").is_err());
+    assert!(led::fan_speeds().decode(1, b"v 01 OK092009x").is_err());
+    assert!(led::TileMode::grid(16, 1).is_err());
+    assert!(led::TileId { value: 226 }.write().is_err());
+    assert!(led::MultiScreen::pbp(1, [0x90; 4]).is_err());
+    assert!(led::MultiScreen::pbp(2, [0; 4]).is_err());
+    vector(
+        led::MultiScreen::pbp(2, [0x90, 0x91, 0x92, 0xc0])
+            .unwrap()
+            .write()
+            .unwrap(),
+        "xc 01 22 90 91 92 C0",
+        "c 01 OK 22909192C0x",
+    );
+    // LK59 section p.6 and webOS 4.0 LED pp.65–66.
+    assert!(tv::Power::read().encode(100).is_err());
+    assert_eq!(
+        led::Power::REBOOT.write().unwrap().encode(1000).unwrap(),
+        b"ka 3E8 02\r"
+    );
+    assert!(led::Power::read().encode(0).is_err());
+    // M3204C p.71 ACK uses ID zero, and LW47 p.154 omits the address.
+    vector(
+        m3204::TileMode { value: 0x23 }.write().unwrap(),
+        "dd 01 23",
+        "d 00 OK23x",
+    );
+    assert!(m3204::TileMode { value: 0x20 }.write().is_err());
+    assert!(
+        lw::ThreeDSize {
+            option: 3,
+            value: 1
+        }
+        .write()
+        .unwrap()
+        .decode(1, b"v 01 OK0301x")
+        .is_err()
+    );
+}
+
+#[test]
+fn coverage_includes_every_record() {
+    let readme = include_str!("../README.md");
+    macro_rules! check {
+        ($($profile:ident),+)=>{$(
+            for &(name,op,page) in $profile::RECORDS{
+                let row=format!("`{op}` | {name} | ");
+                let source=format!("{} {page}",stringify!($profile));
+                assert!(readme.lines().any(|line|line.starts_with(&row)&&line.contains(&source)),"{row}{source}");
+            }
+        )+}
+    }
+    check!(
+        plasma,
+        early_tv,
+        px,
+        dvr,
+        lb,
+        lk,
+        lw,
+        ln,
+        tv,
+        commercial_tv,
+        oled,
+        m4224,
+        m3204,
+        m4214,
+        wv,
+        ws,
+        signage,
+        signage_update,
+        led,
+        uh
+    );
+}

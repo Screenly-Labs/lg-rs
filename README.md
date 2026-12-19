@@ -1,0 +1,407 @@
+# lg-rs
+
+Synchronous Rust control for LG TVs, plasma monitors, video walls and commercial signage. **Specification-based, with no hardware verification.** Pick a profile from the source index below. Model, region, input, firmware and current picture mode can all affect support.
+
+## Serial control
+
+```rust,no_run
+# #[cfg(feature = "serial")]
+# fn main() -> lg_rs::Result<()> {
+use lg_rs::{Monitor, commands::led};
+use std::time::Duration;
+
+let power = led::Power::read();
+let mut display = Monitor::open_for("/dev/ttyUSB0", Duration::from_secs(2), 1, &power)?;
+if display.execute(power)? == led::Power::ON {
+    let serial = display.execute(led::serial_number())?;
+    let fans = display.execute(led::fan_speeds())?;
+    println!("{serial} {fans:?}");
+    display.execute(led::Volume { value: 25 }.write()?)?;
+}
+# Ok(())
+# }
+# #[cfg(not(feature = "serial"))]
+# fn main() {}
+```
+
+`Monitor::new(stream, id)` accepts any blocking `Read + Write` stream. Disable the default `serial` feature for a protocol-only build. Supply finite I/O timeouts. Packet-based transports can call `Request::encode` and `Request::decode` independently. A timeout leaves state unknown. Drain or reopen the stream after framing errors before retrying.
+
+```rust
+use lg_rs::commands::{signage, tv};
+let select = tv::Input { value: 0x90 }.write()?;
+assert_eq!(select.encode(10)?, b"xb 0A 90\r");
+assert_eq!(select.decode(10, b"b 0a OK90x")?.value, 0x90);
+let grid = signage::TileMode::grid(3, 2)?.write()?;
+assert_eq!(grid.encode(1)?, b"dd 01 32\r");
+# Ok::<(), lg_rs::Error>(())
+```
+
+All profiles use ASCII, 8N1 and no flow control. Use the crossed cable or phone jack adapter specified for the model. The default `Monitor::open` is 9600 baud. Use `open_for` for other speeds or extended IDs. The original convenience methods cover common two-character 9600 baud commands only. They do not select a profile. Use one profile per connection.
+
+Pass a decimal Set ID. The two-character protocol encodes it as hexadecimal. Use `Monitor::addressed` for IDs above 99 on supported models. Broadcast is excluded because acknowledgements can be absent or collide. Some early monitors use a single-letter operation and a different reply format.
+
+**USB standby limitation.** Native RS-232C can answer `ka` in standby on supported models. A TV-side USB connection may require a separately purchased PL2303 converter. The TV may stop responding over USB in standby. Check remote wake on your model before relying on it. See [LG’s setup guide](https://www.lg.com/ca_en/support/product-support/troubleshoot/help-library/cs-CT52001643-20153058982994/) and External Control Device Setup in the model manual.
+
+## Choosing commands
+
+The command structs name the fields in transmission order. Their rustdoc lists the allowed wire values and source pages. Constructing a write validates the fields before any I/O. Read-only records have no write method. A successful write normally echoes the data. Some examples of differences that affect integrations follow.
+
+- TV `ke` value 01 enables sound in the LK59 profile and mutes it on 42PX3RV and 50PC1DR. The latter use `AudioMute`.
+- For `xb`, LK59 uses 90–93 for HDMI 1–4. LW47 also lists 70–73, 80–83 and A0–A3. Signage uses some of those values for DVI, OPS or PC labels. LED adds SDI F0–F9. Check the exact port table before switching.
+- `dd` packs columns then rows on webOS signage. The 55WV70MS manual reverses them. `xc` uses 10 for PIP, 22/23/24 for PBP and 25 for the LED three-pane 1:2:1 variant. `mi` selects off, auto or custom with 00, 01 or 02. Use `priorities` in custom mode.
+- A module’s `RECORDS` lists its locally defined fixed-field records. It excludes re-exports and variable-format helpers. The guides reviewed provide no universal model or capability query. Select the profile using inventory or the label. Where listed, `fy`, `fz` and `jx` return a serial number, software version and Set ID respectively. None identifies every supported command.
+- `Error::Unsupported` represents a documented unsupported-function code on older profiles. Other NG replies preserve a code or return `NegativeAck`. NG can also mean an invalid state. Avoid probing with writes, especially resets, PIN changes and power commands.
+
+## Network control
+
+For US OLED B6P/C6P/E6P, LG documents a Telnet service on port **9761**. Enable Network IP Control on the TV and reboot as directed in section p.13. Disable it when unused. Supply a Telnet session that submits a line and returns the reply without line endings. The crate implements the command vocabulary and OK/NG parser. It does not open a network connection or negotiate Telnet.
+
+```rust
+use lg_rs::network::{Command, Session};
+fn mute(session: &mut impl Session) -> lg_rs::Result<()> {
+    Command::AudioMute(true).execute(session)
+}
+assert_eq!(Command::Volume(15).line()?, "VOLUME_CONTROL 15");
+# Ok::<(), lg_rs::Error>(())
+```
+
+The IP guide lists power off only. It discusses Wake on LAN separately. The serial `sn 80/81/82` operations configure wired networking. They do not establish a port for serial-over-TCP. No other LG LAN endpoint, encryption or authentication protocol is assumed.
+
+## Scope and unresolved documentation
+
+- Coverage is bounded by the cited manuals. No complete LG model-to-command registry, universal LAN protocol or comprehensive list of regional firmware changes was found. Later webOS revisions, unlisted models, proprietary service operations, projector-specific functions and consumer app APIs are outside the verified source set.
+- The per-command tables take precedence over summary ranges. For example webOS 3.2 lists 00–01 for power in the summary and adds 02 reboot on p.59. The 3.2 time-change examples reverse the start/end labels relative to the field table. The API uses numeric boundary selectors. The brightness schedule examples mix fd/sn/ss. The command definition and later guide use ss.
+- For 3.2 the ID text says 1000 but the hex range ends at FF, so that profile stops at 255. LED specifies 3E8 explicitly. Early plasma examples show single digits and leave padding and multi-digit IDs unclear. The codec uses decimal IDs and unpadded hex data there. The M-series tile ACK shows ID 00. Some M-series individual diagrams end requests with x, conflicting with the transmission section. The codec uses CR for transmission. Both fl and fI spellings of Power Saving are exposed.
+- Some manuals specify only “Data” for the response. The library retains ASCII serial/version and current network payloads, interprets elapsed counters as hex and handles packed hex fields for multi-byte ACKs. Confirm padding, field separators, schedule deletion replies, password echoes and downstream transfer data against the target. Lowercase x terminates a frame. Embedded x in free text is ambiguous. Reads are bounded to 4096 bytes.
+- Check the model’s supported tile dimensions, number of fail-over inputs, calendar constraints, tuning region and available keys. A valid field encoding cannot establish those runtime limits. Some models implement only a subset of FF queries. No automatic fallback writes are attempted.
+
+## Testing
+
+Run `cargo test --locked --all-features` and `cargo test --locked --no-default-features`. The record tables in `src/commands` pair each type with a source page and fixture. `tests/manuals.rs` exercises additional manual examples through a fake duplex stream. The network tests use a fake line session.
+
+## Coverage and manual index
+
+Each serial table cell names a profile and manual page. Page numbers use the printed manual or section numbering unless marked PDF. Entries describe documented operations, subject to LG’s model restrictions. Shared commands in derivative profiles are listed under their base profile.
+
+Profile | Source and family | Baud
+---|---|---:
+`plasma` | [LG Plasma Monitor owner’s manual 3828VA0305D, MZ-42PZ13/17 and MT-42PZ15/17](https://gscs-b2c.lge.com/open/downloadFile?fileId=KROWM000031656.pdf) | 2400
+`early_tv` | [LG Plasma Monitor MT-42PZ40/41 owner’s manual](https://gscs-b2c.lge.com/open/downloadFile?fileId=KROWM000030497.pdf) | 115200
+`px` | [LG Plasma TV 42PX3RV/42PX4RV owner’s manual](https://gscs-b2c.lge.com/open/downloadFile?fileId=KROWM000106656.pdf) | 9600
+`dvr` | [LG 50PC1DR/50PC1DRA owner’s manual 38289U0512E Rev D (PDF pages)](https://www.lg.com/us/support/products/documents/38289U0512Een_RevD.pdf) | 9600
+`lb` | [LG LCD/Plasma owner’s manual 42LB7RF/47LY3RF/60PY3RF series](https://gscs-b2c.lge.com/downloadFile?fileId=KROWM000174712.pdf) | 9600
+`lk` | [LG LK45/PZ25/PW45 owner’s manual](https://gscs-b2c.lge.com/open/downloadFile?fileId=UufR5pRBoJQSjFsMziZHg) | 9600
+`lw` | [LG LED LCD/LCD/Plasma LW47/LV37/PZ75 family owner’s manual](https://gscs-b2c.lge.com/open/downloadFile?fileId=m4BIcM83vFkm2M3XsLTGrw) | 9600
+`ln` | [LG LN5700/5710/5750/5790 MFL67690903 (2013), External Control Device Setup](https://gscs-b2c.lge.com/open/downloadFile?fileId=KROWM000531526.pdf) | 9600
+`tv` | [LG LK59/LK61/LK62 MFL70380002, External Control Device Setup (section pages)](https://gscs-b2c.lge.com/open/downloadFile?fileId=JinguFbudRE6ET9fbc8OsQ) | 9600
+`commercial_tv` | [LG LED TV MFL71697902 (2022 revision)](https://gscs-b2c.lge.com/open/downloadFile?fileId=VGVzPw9pazQvO2H6NCtIA) | 9600
+`oled` | [LG OLED TV Safety and Reference MFL72107202 (2024)](https://gscs-b2c.lge.com/open/downloadFile?fileId=nzKZU7xsxNxjHyQj5WjA) | 9600
+`m4224` | [LG Monitor Signage M4224C/F owner’s manual (PDF pages)](https://gscs-b2c.lge.com/downloadFile?fileId=KROWM000336852.pdf) | 9600
+`m3204` | [LG Monitor Signage M3204C/M4716C owner’s manual (PDF pages)](https://gscs-b2c.lge.com/downloadFile?fileId=KROWM000347266.pdf) | 9600
+`m4214` | [LG Monitor Signage M4214C owner’s manual (PDF pages)](https://gscs-b2c.lge.com/downloadFile?fileId=KROWM000266292.pdf) | 9600
+`wv` | [LG Monitor Signage 55WV70MS owner’s manual](https://gscs-b2c.lge.com/downloadFile?fileId=KROWM000384475.pdf) | 9600
+`ws` | [LG Monitor Signage 84WS70MS owner’s manual](https://gscs-b2c.lge.com/downloadFile?fileId=KROWM000473659.pdf) | 9600
+`signage` | [LG Digital Signage webOS 3.2 User Guide](https://cdn.cs.1worldsync.com/2a/aa/2aaad4fc-bb6d-4ce3-8c0b-1a5a3db9e6d9.pdf) | 9600
+`signage_update` | [LG webOS 3.2 User Guide (97 commands)](https://gscs-b2c.lge.com/open/downloadFile?fileId=51uORuSxp1z0pmvCC5ywcw) | 9600
+`led` | [LG Digital Signage webOS 4.0 LED User Guide](https://gscs-b2c.lge.com/open/downloadFile?fileId=PcuG2cVR9vN8jNAAwyBmrg) | 9600
+`uh` | [LG 65UH5J-H User Guide](https://www.manualowl.com/m/LG/65UH5J-H/Manual/700429) | 9600
+
+### Shared definitions
+
+- `lk` shares the LW picture, audio and 3D definitions (LK pp.111–116). `ln` shares the controls re-exported from `tv` (LN section pp.5–11), with power off only and a narrower input list. [UJ65 MFL69668902](https://gscs-b2c.lge.com/open/downloadFile?fileId=fW27x1awNaIPdlWwsXYQ) also lists the LK59-style command set in section pp.5–12.
+- `commercial_tv` shares the common OLED controls (LED pp.26–33). [UM7/UM6 installation manual MFL72005101](https://gscs-b2c.lge.com/open/downloadFile?fileId=yiyeOq4jHwZJBJ4arXbgA) pp.67–73 also lists these codes, including internal playback. IR keys are model-specific.
+- `signage_update` shares the webOS 3.2 commands (updated pp.55–80). `uh` shares the LED operations (UH pp.86–115) with separate inputs, language, screen sharing, timer capacity and Quick Start+. Re-exported features remain conditional on model support.
+- IR key tables appear in PX p.43, DVR PDF p.140, LB pp.94–95, LK p.109, LW p.145, LN and LK59 section p.2, LED TV pp.22–23, OLED p.26, M4224 PDF p.75, M3204 PDF pp.89–90, M4214 PDF pp.86–87, WV p.63, WS p.53, signage pp.50–51 and LED signage pp.57–58.
+
+### Serial command reference
+
+Code | Operation | Profile and source page
+---|---|---
+`a` | FanAlarm | plasma 48
+`b` | Brightness | plasma 48
+`c` | Color | plasma 48
+`d` | Osd | plasma 48
+`dd` | TileMode | m4224 43, m3204 59, m4214 56, wv 74, signage 64, led 71
+`de` | TileX | m4224 43, m3204 59, m4214 56, wv 75
+`df` | TileY | m4224 43, m3204 59, m4214 56, wv 75
+`dg` | TileWidth | m4224 43, m3204 59, m4214 56, wv 75
+`dh` | TileHeight | m4224 43, m3204 59, m4214 56, wv 75
+`di` | TileId | m4224 43, m3204 59, m4214 56, wv 74, signage 65, led 72
+`dj` | NaturalMode | m4224 43, m3204 59, m4214 56, wv 75, signage 65, led 72
+`dl` | Elapsed | m4224 60, m3204 76, m4214 73, wv 76, ws 63, signage 63, led 70
+`dn` | Temperature | m4224 43, m3204 59, m4214 56, wv 66, ws 55, signage 62, led 69
+`do` | AutoSwitch | wv 75
+`dp` | Lamp | m4224 43, m3204 59, m4214 56
+`ds` | PcPower | ws 55
+`dt` | PcControl | ws 55
+`du` | AutoVolume | m4224 43, m3204 59, m4214 56
+`dv` | Speaker | m4224 43, m3204 59, m4214 56, wv 65, ws 55
+`dw` | FanStatus | m4224 43, m3204 59, m4214 56, wv 76, signage 78, led 83
+`dx` | PictureMode | m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 59, led 67
+`dy` | SoundMode | m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 61, led 68
+`dz` | TileStatus | wv 74, signage 65, led 72
+`e` | PipInput | plasma 49
+`fI` | PowerSavingAlternate | m4224 69, m3204 85, m4214 82
+`fa` | Clock | m4224 43, m3204 59, m4214 56
+`fa` | ClockMode | signage 61, led 68
+`fa` | Date | wv 71, ws 65, signage 61, led 68
+`fb` | DaysOn | m4224 63
+`fb` | OnSchedule | ws 56
+`fb` | ReadDaysOn | m4224 63
+`fc` | DaysOff | m4224 63
+`fc` | OffSchedule | ws 56
+`fc` | ReadDaysOff | m4224 63
+`fd` | TimerOn | m4224 43, m3204 59, m4214 56, wv 65, ws 56, led 84
+`fd` | TimerOn (16 or 21 slots) | uh 110
+`fe` | TimerOff | m4224 43, m3204 59, m4214 56, wv 65, ws 56, led 85
+`fe` | TimerOff (16 or 21 slots) | uh 111
+`ff` | Sleep | m4224 43, m3204 60, m4214 57, wv 65, ws 55
+`fg` | AutoOff | wv 65, ws 55
+`fg` | AutoSleep | m4224 43, m3204 60, m4214 57
+`fg` | NoSignalPowerOff | signage 62, led 69
+`fh` | PowerOnDelay | m4224 43, m3204 60, m4214 57, wv 65, ws 55, signage 65, led 72
+`fi` | Language | m4224 43, m3204 60, m4214 57, wv 73, ws 55, signage 62, led 69, uh 95
+`fj` | Dpm | m4224 43, m3204 60, m4214 57, wv 65, ws 55, signage 65, led 72
+`fk` | Reset | m4224 43, m3204 60, m4214 57, wv 65, ws 55, signage 62, led 69
+`fl` | PowerSaving | m4224 44, m3204 60, m4214 57
+`fo` | PowerIndicator | m4224 44, m3204 60, m4214 57
+`fo` | StandbyLight | ws 55
+`fp` | Logo | m3204 60, m4214 57
+`fp` | PowerLight | ws 55
+`fq` | HorizontalPosition | m4224 44, wv 65, ws 56, signage 69
+`fr` | VerticalPosition | m4224 44, wv 65, ws 56, signage 69
+`fs` | HorizontalSize | signage 70
+`fs` | Width | m4224 44, wv 65, ws 56
+`ft` | Height | m4224 44
+`fu` | TimerInput | m4224 44, m3204 60, m4214 57, wv 72, ws 68
+`fw` | WakeOnLan | signage 70, led 76
+`fx` | Time | wv 71, ws 65, signage 61, led 68
+`fy` | Serial number | m4224 72, m3204 86, m4214 83, wv 76, ws 65, signage 63, led 70
+`fz` | Software version | m4224 73, m3204 87, m4214 84, wv 77, ws 65, signage 63, led 70
+`i` | Input | plasma 47
+`j` | RemoteAdjustment | plasma 49
+`jm` | RedGain | wv 66, ws 55, signage 63, led 70
+`jn` | GreenGain | wv 66, ws 55, signage 63, led 70
+`jo` | BlueGain | wv 66, ws 55, signage 63, led 70
+`jp` | Ism | px 39, dvr 137, lb 101, lw 152, tv 8, m4224 43, m3204 59, m4214 56, wv 73, ws 55, signage 68, led 75
+`jp` | Orbiter | early_tv 27
+`jq` | BrightnessControl | signage 59, led 66
+`jq` | EnergySaving | lw 152, tv 9, oled 33, wv 68, ws 55
+`jq` | LowPower | px 40, dvr 137, lb 101
+`jq` | WhiteWash | early_tv 27
+`jr` | OrbiterTime | px 40, dvr 137, lb 101
+`js` | OrbiterPixels | px 40, dvr 137, lb 101
+`jt` | PictureSize | px 40
+`ju` | AutoConfigure | px 40, lb 101, lw 152, tv 12, oled 33, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 69
+`jv` | Equalizer | tv 8, oled 33
+`jx` | Read/change Set ID | led 86
+`k` | Contrast | plasma 47
+`k$` | Blue | early_tv 27, px 39, dvr 137
+`k$` | BlueMax3C | lb 100
+`k$` | BlueMax50 | lb 100
+`ka` | Power | early_tv 24, px 37, dvr 135, lb 99, lw 150, tv 7, oled 30, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 59, led 66
+`ka` | PowerOff | ln 7
+`ka` | PowerOnStatus | ln 7
+`kb` | Input | early_tv 24, px 37, dvr 135, m4224 43, m4214 56
+`kc` | Aspect | early_tv 25, px 37, dvr 135, lb 99, lk 113, lw 150, tv 7, oled 30, m4224 43, m3204 59, m4214 56, wv 68, ws 58, signage 59, led 66
+`kd` | ScreenMute | early_tv 25, px 37, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, ws 55
+`kd` | ScreenOff | signage 64, led 71
+`ke` | AudioEnabled | early_tv 25, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 61, led 68
+`ke` | AudioMute | px 37, dvr 135
+`kf` | Volume | early_tv 25, px 37, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 61, led 68
+`kg` | Contrast | early_tv 25, px 37, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67
+`kh` | Brightness | early_tv 25, px 37, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67
+`ki` | Color | early_tv 25, px 38, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67
+`kj` | Tint | early_tv 25, px 38, dvr 136, lb 99, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67
+`kk` | Sharpness | early_tv 25, px 38, dvr 136, lb 100, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67
+`kl` | Osd | early_tv 25, px 38, dvr 136, lb 100, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 73, led 79
+`km` | KeyLock | ws 55, signage 65, led 72
+`km` | RemoteLock | early_tv 25, px 38, dvr 136, lb 100, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56
+`kn` | Pip | early_tv 26, px 38, dvr 136, lb 100
+`kp` | PipSound | early_tv 26
+`kq` | PipPosition | early_tv 26, px 38, dvr 136, lb 100
+`kr` | Treble | early_tv 26, px 38, dvr 136, lw 151, tv 8, wv 65
+`ks` | Bass | early_tv 26, px 38, dvr 136, lw 151, tv 8, wv 65
+`kt` | Balance | early_tv 26, px 39, dvr 136, lb 100, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 61, led 68
+`ku` | ColorTemperature | early_tv 27, px 39, dvr 136, lb 100, m4224 43, m3204 59, m4214 56
+`kv` | Red | early_tv 27, px 39, dvr 137
+`kv` | RedMax3C | lb 100
+`kv` | RedMax50 | lb 100
+`kw` | Green | early_tv 27, px 39, dvr 137
+`kw` | GreenMax3C | lb 100
+`kw` | GreenMax50 | lb 100
+`kx` | Freeze | signage 73, led 79
+`ky` | PipInput | early_tv 27, px 39, dvr 137
+`kz` | Abnormal | early_tv 27, px 39, lb 101, m4224 43, m3204 59, m4214 56, ws 55
+`m` | PictureVisible | plasma 47
+`ma` | AnalogTune | lk 115
+`ma` | Channel | px 40
+`ma` | DigitalTune | lk 115
+`ma` | NordicIrishTune | lk 115
+`ma` | Programme | lb 101
+`ma` | Tune | lw 152, tv 9, oled 34, dvr 137–138
+`ma` | TuneMajorMinor | tv 10
+`mb` | ChannelAdd | px 40, dvr 138, lw 153, tv 10, oled 34
+`mc` | Key | px 41, dvr 138, lb 102, lk 115, lw 153, ln 10, tv 10, commercial_tv 31, oled 34, m4224 43, m3204 59, m4214 56, wv 76, ws 61, signage 62, led 69
+`md` | BlockAtsc | oled 35
+`md` | BlockDvb | oled 36
+`mg` | Backlight | lw 153, tv 10, oled 34, ws 55, signage 64, led 71
+`mi` | FailOver | oled 36, wv 65, ws 55, signage 66, led 73
+`mj` | Fail-over priorities | signage 66, led 73, oled 36
+`mj` | Priorities | wv 74, ws 62
+`mn` | AutomaticStandby | wv 65, ws 55
+`mn` | NoIrPowerOff | signage 62, led 69
+`mu` | BrightnessReading | led 88
+`p` | Power | plasma 46
+`p` | PowerSource | plasma 46
+`r` | Aspect | plasma 47
+`s` | Sharpness | plasma 48
+`sd` | DaylightEnd | signage 68, led 75
+`sd` | DaylightOff | signage 68, led 75
+`sd` | DaylightSaving | signage 68, led 75
+`sd` | DaylightStart | signage 68, led 75
+`sm` | BrightnessScheduling | signage 71, led 77
+`sn 0B` | DpmWake | signage 78, led 83
+`sn 0C` | PmMode | signage 68, led 75
+`sn 0D` | AlwaysOff | signage 73, led 79
+`sn 0E` | QuickStart | uh 115
+`sn 16` | TimeSync | signage 70, led 77
+`sn 52` | ApplyAll | signage 78, led 84
+`sn 76` | Multichannel | signage_update 80, led 85
+`sn 80` | IP mode | signage 69, led 76
+`sn 81` | DNS | signage 69, led 76
+`sn 82` | ApplyNetwork | signage 69, led 76
+`sn 82` | Current network | signage 69, led 76
+`sn 84` | LanChain | signage 71, led 77
+`sn 85` | ContentRotation | signage 71, led 77
+`sn 87` | ScanInversion | signage 71, led 87
+`sn 88` | Beacon | signage 71, led 77
+`sn 8B` | PcPower | led 87
+`sn 90` | WirelessWake | signage 73, led 79
+`sn 99` | HdmiIt | signage 73, led 80
+`sn 9A` | Weekly | signage 74
+`sn 9B` | Holiday | signage 74, led 80
+`sn 9B` | SingleHoliday | signage 74, led 80
+`sn 9C` | Upnp | signage 75, led 81
+`sn 9D` | DashboardLock | signage 75, led 81
+`sn 9E` | UsbLock | signage 75, led 81
+`sn 9F` | WifiLock | signage 75, led 81
+`sn A0` | ScreenShareLock | signage 76, led 81, uh 107
+`sn A1` | AutoBackup | signage 76, led 82
+`sn A1` | StorageBackup | signage 76, led 82
+`sn A2` | AnalogAudio | signage 76, led 82
+`sn A3` | BootLogo | signage 76, led 82
+`sn A4` | SoftAp | signage 76, led 82
+`sn A5` | NaturalSize | signage 77, led 83
+`sn A6` | ClearNoise | signage 77
+`sn A7` | Change PIN/password | signage 77, led 89
+`sn A8` | Play | commercial_tv 33, signage 77, led 83
+`sn A9` | NoSignalImage | signage 77, led 83
+`sn AA` | AudioOut | signage 77, led 83
+`sn AB` | BrightnessRange | led 89
+`sn AD` | Gamma | led 86
+`sn AE` | BlackLevel | led 86
+`sn AF` | DeepColor | led 86
+`sn B0` | SyncMode | led 86
+`sn B1` | InputManager | led 87
+`sn B7` | FrameControl | signage_update 80, led 87
+`sn B8` | LCIN008 power and brightness | led 85
+`sn BE` | AutoPictureLevel | led 87
+`sn C1` | LocalDimming | led 87
+`sn C2` | Stereo | led 88
+`sn C3` | UsbToHdBaseT | led 89
+`sn C4` | HdrPicture | led 88
+`sn C5` | ToneMapping | led 88
+`sn C6` | DimmingLevel | led 89
+`sn C7` | Quiet | led 89
+`sn CB` | Transfer control | led 85
+`sn D6` | Calibration | led 89
+`ss` | BrightnessSchedule | signage 72, led 78
+`sv 02` | Signal | signage 67, led 74
+`sv 03` | PowerStatus | signage 67, led 74
+`sv 05` | LuminanceFault | signage 67
+`sv 06` | ActiveSensor | signage 67
+`sv 07` | TemperatureSensors | signage 67, led 74
+`sv 08` | LastTemperatures | signage 67
+`sv 09` | Fan speeds | led 74
+`sv 09` | FanSpeed | signage 67
+`sv 10` | ScreenFault | signage 67, led 74
+`sv 16` | Humidity | led 74
+`sv 17` | Illumination | led 74
+`sv 18` | Orientation | led 74
+`sx` | RedOffset | signage 64, led 71
+`sy` | GreenOffset | signage 64, led 71
+`sz` | BlueOffset | signage 64, led 71
+`t` | Tint | plasma 48
+`tg` | ContentSync | signage 71, led 77
+`th` | OsdRotation | signage 70, led 76
+`ti` | IntelligentAuto | signage 70
+`to` | LocalLock | signage 66, led 73
+`tp` | RemoteLock | signage 66, led 73
+`tr` | PowerOnStatus | signage 70, led 76
+`tz` | ScreenFaultDetection | signage 67, led 88
+`u` | PipSound | plasma 49
+`v` | Volume | plasma 47
+`w` | AudioEnabled | plasma 47
+`x` | PipPosition | plasma 49
+`xb` | ExternalInput | px 41, dvr 138, m4224 44, m3204 60, m4214 57
+`xb` | Input | lb 102, lk 116, lw 153, ln 10, tv 11, oled 35, wv 68, ws 68, signage 59, signage_update 60, led 66, uh 92
+`xc` | MultiScreen | signage 72, led 78
+`xd` | PaneAspect | signage 72, led 79
+`xe` | PaneBlank | signage 73, led 79
+`xt` | ThreeD | lw 154, tv 11
+`xu` | ColorTemperature | lw 151, tv 8, oled 32, wv 65, ws 56, signage 60, led 67
+`xv` | ThreeDBalance | lw 154
+`xv` | ThreeDColor | tv 11
+`xv` | ThreeDDepth | lw 154, tv 11
+`xv` | ThreeDGenre | ln 11, tv 12
+`xv` | ThreeDNormal | tv 11
+`xv` | ThreeDOptimization | lw 154
+`xv` | ThreeDOrder | lw 154, tv 11
+`xv` | ThreeDSize | lw 154
+`xv` | ThreeDSound | tv 11
+`xv` | ThreeDViewpoint | lw 154, tv 11
+`xy` | ExternalPipInput | px 41, dvr 138
+`xy` | PipInput | lb 102
+`z` | Pip | plasma 49
+
+### LAN command reference
+
+All rows use [LG US OLED55/65 B6P, C6P and E6P Safety and Reference MFL69383602](https://gscs-b2c.lge.com/open/downloadFile?fileId=hPCUlsaxt7sp7IAhH8RvA), Network IP Control pp.13–16. The same manual gives the serial command list on section pp.5–12.
+
+Command | API variant | Section page
+---|---|---
+`POWER` | PowerOff | 14
+`ASPECT_RATIO` | Ratio | 14
+`SCREEN_MUTE` | ScreenMute | 14
+`VOLUME_MUTE` | AudioMute | 14
+`VOLUME_CONTROL` | Volume | 14
+`PICTURE_CONTRAST` | Contrast | 14
+`PICTURE_BRIGHTNESS` | Brightness | 14
+`PICTURE_COLOUR` | Color | 14
+`PICTURE_TINT` | Tint | 14
+`PICTURE_SHARPNESS` | Sharpness | 14
+`OSD_SELECT` | Osd | 14
+`REMOTECONTROLER_LOCK` | Lock | 14
+`AUDIO_BALANCE` | Balance | 14
+`PICTURE_COLOUR_TEMPERATURE` | Temperature | 14
+`AUDIO_EQUALIZER` | Equalizer | 14
+`ENERGY_SAVING` | Saving | 14
+`CHANNEL_SETTING_ATSC_ATV` | Analog | 14
+`CHANNEL_SETTING_ATSC_DTV` | CableMajor | 14
+`CHANNEL_SETTING_ATSC_DTV` | Digital | 14
+`CHANNEL_ADD_DELETE` | ChannelAdd | 14
+`KEY_ACTION` | Press | 15
+`PICTURE_BACKLIGHT` | Backlight | 15
+`INPUT_SELECT` | Select | 15
+`PICTURE_3D` | ThreeDOff | 15
+`PICTURE_3D` | ToTwoD | 15
+`PICTURE_3D` | ToThreeD | 15
+`PICTURE_3D` | ThreeD | 15
+`PICTURE_3D_EXTENSION` | PictureCorrection | 16
+`PICTURE_3D_EXTENSION` | ColorCorrection | 16
+`PICTURE_3D_EXTENSION` | Sound | 16
+`PICTURE_3D_EXTENSION` | Normal | 16
+`PICTURE_3D_EXTENSION` | Depth | 16
+`PICTURE_3D_EXTENSION` | Viewpoint | 16
+`PICTURE_3D_EXTENSION` | Genre | 16
