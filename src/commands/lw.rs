@@ -1,0 +1,42 @@
+//! [LG LED LCD/LCD/Plasma LW47/LV37/PZ75 family owner’s manual](https://gscs-b2c.lge.com/open/downloadFile?fileId=m4BIcM83vFkm2M3XsLTGrw).
+use super::*;
+const MAX_ID: u16 = 99;
+macro_rules! source {
+    () => {
+        "LG LED LCD/LCD/Plasma LW47/LV37/PZ75 family owner’s manual"
+    };
+}
+framing!(9600, false, "xt" | "xv", "");
+records! {
+    150 rw Power "ka" "FF" { value: 0x00..=0x01 } "01";
+    150 rw Aspect "kc" "FF" { value: 0x01..=0x02|0x06..=0x07|0x09|0x0B|0x10..=0x1F } "02";
+    150 rw ScreenMute "kd" "FF" { value: 0x00..=0x01|0x10 } "01";
+    150 rw AudioEnabled "ke" "FF" { value: 0x00..=0x01 } "01";
+    150 rw Volume "kf" "FF" { value: 0x00..=0x64 } "64";
+    150 rw Contrast "kg" "FF" { value: 0x00..=0x64 } "64";
+    150 rw Brightness "kh" "FF" { value: 0x00..=0x64 } "64";
+    150 rw Color "ki" "FF" { value: 0x00..=0x64 } "64";
+    151 rw Tint "kj" "FF" { value: 0x00..=0x64 } "64";
+    151 rw Sharpness "kk" "FF" { value: 0x00..=0x64 } "64";
+    151 rw Osd "kl" "FF" { value: 0x00..=0x01 } "01";
+    151 rw RemoteLock "km" "FF" { value: 0x00..=0x01 } "01";
+    151 rw Treble "kr" "FF" { value: 0x00..=0x64 } "64";
+    151 rw Bass "ks" "FF" { value: 0x00..=0x64 } "64";
+    151 rw Balance "kt" "FF" { value: 0x00..=0x64 } "64";
+    151 rw ColorTemperature "xu" "FF" { value: 0x00..=0x64 } "64";
+    152 rw Ism "jp" "FF" { value: 0x02|0x04|0x08|0x20 } "02";
+    152 rw EnergySaving "jq" "FF" { value: 0x00..=0x05 } "05";
+    152 wo AutoConfigure "ju" "FF" { value: 0x01 } "01";
+    153 rw ChannelAdd "mb" "FF" { value: 0x00..=0x01 } "01";
+    153 rw Backlight "mg" "FF" { value: 0x00..=0x64 } "64";
+    153 rw Input "xb" "FF" { value: 0x00..=0x02|0x10..=0x11|0x20..=0x22|0x40..=0x42|0x60|0x70..=0x73|0x80..=0x83|0x90..=0x93|0xA0..=0xA3 } "02";
+    153 wo Key "mc" "FF" { code: 0x00..=0x03|0x06..=0x09|0x0B|0x10..=0x1A|0x1E|0x20..=0x21|0x28|0x30|0x39|0x40..=0x41|0x43..=0x45|0x53|0x58..=0x59|0x5B|0x61|0x63|0x71..=0x72|0x79|0x7E|0x8E..=0x8F|0x91|0x95|0x9F|0xAA..=0xAB|0xB0..=0xB1|0xBA|0xBD|0xDC|0xF0 } "08";
+    152 wo Tune "ma" "FF" { high: 0x00..=0x27, low: 0x00..=0xFF, source: 0x00|0x10|0x20|0x40|0x50|0x80|0x90|0xA0 } "00 2F 10" where |v:&Tune| u16::from_be_bytes([v.high,v.low])<=if matches!(v.source,0|0x80){199}else{9999};
+    154 wo ThreeD "xt" "FF" { mode: 0x00..=0x03, layout: 0x00..=0x03, order: 0x00..=0x01, depth: 0x00..=0x14 } "03 03 01 14";
+    154 wo ThreeDOrder "xv" "FF" { option: 0x00, value: 0x00..=0x01 } "00 01";
+    154 wo ThreeDDepth "xv" "FF" { option: 0x01, value: 0x00..=0x14 } "01 14";
+    154 wo ThreeDViewpoint "xv" "FF" { option: 0x02, value: 0x00..=0x14 } "02 14";
+    154 wo ThreeDSize "xv" "FF" { option: 0x03, value: 0x00..=0x01 } "03 01";
+    154 wo ThreeDBalance "xv" "FF" { option: 0x04, value: 0x00..=0x01 } "04 01";
+    154 wo ThreeDOptimization "xv" "FF" { option: 0x05, value: 0x00..=0x02 } "05 02";
+}

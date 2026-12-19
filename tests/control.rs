@@ -1,3 +1,5 @@
+// LG LK59 MFL70380002, External Control Device Setup pp.6–11.
+// NG03 and malformed frames exercise error handling, not device-specific meanings.
 use lg_rs::*;
 use std::io::{self, Read, Write};
 

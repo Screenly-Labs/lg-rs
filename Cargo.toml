@@ -4,7 +4,7 @@ version = "2026.12.1"
 edition = "2024"
 rust-version = "1.88"
 license = "Apache-2.0"
-description = "Synchronous RS-232 control of LG displays"
+description = "Typed RS-232 commands and network control codecs for LG TVs and signage"
 repository = "https://github.com/Screenly-Labs/lg-rs"
 
 [features]
