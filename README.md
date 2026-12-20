@@ -943,7 +943,7 @@ List and protocol | 31–32 | 21–22 | 45–46 | 29–30
 `mg` | 36 | 26 | 50 | 34
 `xb` | 37 | 27 | 51 | 35
 `xt` | 37 | 27 | 51 | 35
-`xv` | 37–38 | 27–28 | 51–52 | 35–36
+`xv` | 37 | 27 | 51 | 35
 `ju` | 38 | 28 | 52 | 36
 
 LX770H PDF p.36 covers auto configuration. Neither this supplement nor the [LX770H Commercial Mode Setup Guide 206-4279 Rev D, PDF p.56](https://gscs-b2c.lge.com/open/downloadFile?fileId=h2g8DIUTSUAedLQv91ROSA) establishes a Telnet endpoint. The latter documents wired Wake Up Frame and Magic Packet settings under Network → Wake On LAN, with Disabled, Update and Power On options. It gives no packet layout or destination port.
