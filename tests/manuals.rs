@@ -155,6 +155,9 @@ fn identity() {
     diagnostics!(signage); // webOS 3.2 p.63
     diagnostics!(six); // 110UM5K-B p.101
     diagnostics!(led); // webOS 4.0 LED p.70
+    diagnostics!(webos2); // webOS 2.0 p.43
+    diagnostics!(webos3); // webOS 3.0 p.48
+    diagnostics!(sm5); // SM5B/SM5KB PDF p.67
 }
 
 // LG Digital Signage webOS 3.2 pp.66,69,72–75 and 4.0 LED pp.73,76,78–81.
@@ -570,6 +573,193 @@ fn command_echo() {
     assert_eq!(mute.decode(1, b"e 01 OK01x").unwrap().value, 1);
 }
 
+// webOS 2.0 pp.40–41,46,48,52, webOS 3.0 pp.44–46,51,54,58,60 and
+// SM5B/SM5KB PDF pp.64–66,70,72: the printed examples for each command.
+macro_rules! owner_signage {
+    ($m:ident) => {
+        assert_eq!(
+            $m::Power::ON.write().unwrap().encode(1000).unwrap(),
+            b"ka 3E8 01\r"
+        );
+        assert!($m::Power::read().encode(1001).is_err());
+        vector(
+            $m::TimerOff {
+                repeat: 4,
+                hour: 2,
+                minute: 3,
+            }
+            .write()
+            .unwrap(),
+            "fe 01 04 02 03",
+            "e 01 OK040203x",
+        );
+        vector(
+            $m::timer_on_at(Slot(1)).unwrap(),
+            "fd 01 F1 FF FF",
+            "d 01 OKF1040203x",
+        );
+        vector(
+            $m::delete_timer_on(Delete::One(Slot(1))).unwrap(),
+            "fd 01 E1 FF FF",
+            "d 01 OKE1FFFFx",
+        );
+        vector(
+            $m::timer_input_at(Slot(1)).unwrap(),
+            "fu 01 F1 FF",
+            "u 01 OKF1A0x",
+        );
+        assert_eq!(
+            vector(
+                $m::Date {
+                    since_2010: 0x1b,
+                    month: 12,
+                    day: 31
+                }
+                .write()
+                .unwrap(),
+                "fa 01 1B 0C 1F",
+                "a 01 OK1B0C1Fx"
+            )
+            .since_2010,
+            27
+        );
+        assert!($m::Date::read().decode(1, b"a 01 OK030101x").is_err());
+        let mode = IpMode::Manual {
+            address: [10, 177, 223, 241].into(),
+            mask: [255, 255, 254, 0].into(),
+            gateway: [10, 177, 222, 1].into(),
+        };
+        vector(
+            $m::stage_ip(mode),
+            "sn 01 80 01 010177223241 255255254000 010177222001",
+            "n 01 OK8001010177223241255255254000010177222001x",
+        );
+        vector($m::stage_ip(IpMode::Auto), "sn 01 80 00", "n 01 OK8000x");
+        vector(
+            $m::stage_dns([156, 147, 35, 18].into()),
+            "sn 01 81 156147035018",
+            "n 01 OK81156147035018x",
+        );
+        vector(
+            $m::ApplyNetwork { target: 0x80 }.write().unwrap(),
+            "sn 01 82 80",
+            "n 01 OK8280x",
+        );
+        assert_eq!(
+            vector(
+                $m::priorities(&[0x90, 0xc0], 0xe1).unwrap(),
+                "mj 01 90 C0 E1",
+                "j 01 OK90C0E1x"
+            ),
+            [0x90, 0xc0, 0xe1]
+        );
+        assert!($m::priorities(&[0xe1], 0xe1).is_err());
+        assert!($m::priorities(&[0x90], 0x90).is_err());
+        vector(
+            $m::TileMode::grid(3, 2).unwrap().write().unwrap(),
+            "dd 01 32",
+            "d 01 OK32x",
+        );
+    };
+}
+macro_rules! brightness {
+    ($m:ident) => {
+        assert_eq!(
+            vector(
+                $m::brightness_at(Slot(1)).unwrap(),
+                "ss 01 F1 FF FF",
+                "s 01 OK071E46x"
+            )
+            .backlight,
+            70
+        );
+        assert_eq!(
+            vector($m::brightness_list(), "ss 01 FF", "s 01 OK071E46x").len(),
+            1
+        );
+        vector(
+            $m::delete_brightness(Delete::One(Slot(1))).unwrap(),
+            "ss 01 E1 FF FF",
+            "s 01 OKE1FFFFx",
+        );
+        vector(
+            $m::BrightnessSchedule {
+                hour: 7,
+                minute: 30,
+                backlight: 70,
+            }
+            .write()
+            .unwrap(),
+            "ss 01 07 1E 46",
+            "s 01 OK071E46x",
+        );
+    };
+}
+#[test]
+fn webos_owner_frames() {
+    owner_signage!(webos2);
+    owner_signage!(webos3);
+    owner_signage!(sm5);
+    brightness!(webos2);
+    brightness!(webos3);
+    // webOS 3.0 p.60, Holiday Schedule examples 1–4.
+    vector(
+        webos3::HolidaySchedule {
+            start_month: 1,
+            start_day: 7,
+            end_month: 12,
+            end_day: 24,
+        }
+        .write()
+        .unwrap(),
+        "sn 01 1B 01 07 0C 18",
+        "n 01 OK1B01070C18x",
+    );
+    vector(
+        webos3::delete_holiday(Delete::One(Slot(1))).unwrap(),
+        "sn 01 1B E1 FF FF FF",
+        "n 01 OK1BE1FFFFFFx",
+    );
+    vector(
+        webos3::holiday_at(Slot(1)).unwrap(),
+        "sn 01 1B F1 FF FF FF",
+        "n 01 OK1B01070C18x",
+    );
+    vector(
+        webos3::holiday_list(),
+        "sn 01 1B FF FF FF FF",
+        "n 01 OK1B01070C18x",
+    );
+    // webOS 3.0 p.52, fan speed 0 to 2008 hex.
+    assert_eq!(
+        vector(webos3::FanSpeed::read(), "sv 01 09 FF", "v 01 OK092008x").value(),
+        8200
+    );
+    // Inputs differ per guide: HDMI3/DVI-D 96 in 2.0, OPS 98 in 3.0, neither in SM5.
+    assert!(webos2::Input { value: 0x98 }.write().is_err());
+    assert!(webos3::Input { value: 0x96 }.write().is_err());
+    assert!(sm5::Input { value: 0x92 }.write().is_err());
+    assert!(sm5::Reset { value: 1 }.write().is_err());
+    vector(
+        webos2::Freeze::ON.write().unwrap(),
+        "kx 01 00",
+        "x 01 OK00x",
+    );
+    vector(
+        webos2::MultiScreen {
+            layout: 0x22,
+            main: 0x90,
+            sub1: 0x96,
+            sub2: 0x20,
+            sub3: 0x20,
+        }
+        .write()
+        .unwrap(),
+        "xc 01 22 90 96 20 20",
+        "c 01 OK 2290962020x",
+    );
+}
+
 #[test]
 fn coverage_includes_every_record() {
     let readme = include_str!("../README.md");
@@ -606,6 +796,9 @@ fn coverage_includes_every_record() {
         lc2d,
         lc7d,
         lg60,
-        lh20
+        lh20,
+        webos2,
+        webos3,
+        sm5
     );
 }
