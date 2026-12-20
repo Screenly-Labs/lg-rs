@@ -2,7 +2,10 @@
 //! The cover names BX503 and BX403B. Set ID and RS-232C, PDF pp.32–36
 //! (printed pages are the same), with IR key codes on p.36. Set IDs 1–99,
 //! communication 9600 bps 8N1 (pp.32, 34). Projector Central serves the same
-//! file for its BX503B page (`projector_manual_6191.pdf`).
+//! file for its BX503B page (`projector_manual_6191.pdf`). A separate
+//! [BX503B/BX403B edition](https://www.projectisle.com.au/Images/Products/27670/lg_bx503b_manual.pdf)
+//! prints the same commands and ranges on pp.32–36 but lists 22 key codes,
+//! without Timer (26), White Peaking (69) and Gamma (6E).
 //! The p.33 summary lists `ku` 0–3; the p.35 detail gives 0, 1, 2 and 4.
 use super::*;
 const MAX_ID: u16 = 99;
