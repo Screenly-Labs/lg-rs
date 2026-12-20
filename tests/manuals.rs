@@ -761,6 +761,77 @@ fn webos_owner_frames() {
 }
 
 #[test]
+fn older_monitors_and_plasma() {
+    // M4210N-B21 PDF p.51 and M4210C-BA viewer p.53: tile ACK uses ID 00, 11 is not listed.
+    vector(
+        m4210n::TileMode { value: 0x22 }.write().unwrap(),
+        "dd 01 22",
+        "d 00 OK22x",
+    );
+    assert!(m4210c::TileMode { value: 0x11 }.write().is_err());
+    assert!(m4210c::TileMode { value: 0x45 }.write().is_err());
+    assert!(m4210n::Input { value: 2 }.write().is_err());
+    // M4210N-B21 PDF p.43 lists NG data 2 as not supported.
+    assert!(matches!(
+        m4210n::Power::read().decode(1, b"a 01 NG02x"),
+        Err(Error::Unsupported)
+    ));
+    assert_eq!(vector(m4210c::elapsed(), "dl 01 FF", "l 01 OK1F4x"), 0x1F4);
+    // M3202C viewer pp.58 and 60: three-field time and per-day timer reads.
+    vector(
+        m4212c::Clock {
+            weekday: 6,
+            hour: 0x17,
+            minute: 0x3B,
+        }
+        .write()
+        .unwrap(),
+        "fa 01 06 17 3B",
+        "a 01 OK06173Bx",
+    );
+    let on = vector(
+        m4212c::TimerOn::at(7).unwrap(),
+        "fd 01 07 FF FF",
+        "d 01 OK07083Bx",
+    );
+    assert_eq!((on.weekday, on.hour, on.minute), (7, 8, 0x3B));
+    assert!(m4212c::TimerOff::at(8).is_err());
+    assert!(m4212c::ExternalInput { value: 0x41 }.write().is_ok());
+    // RU-42PZ61 p.41: tune channel 0E on cable, sub picture; air starts at 02.
+    vector(
+        pz61::Channel {
+            physical: 0x0E,
+            reserved1: 0,
+            reserved2: 0,
+            attribute: 0x11,
+        }
+        .write()
+        .unwrap(),
+        "ma 01 0E 00 00 11",
+        "a 01 OK0E 00 00 11x",
+    );
+    for (physical, attribute) in [(0x01, 0x00), (0x46, 0x00), (0x0D, 0x01)] {
+        assert!(
+            pz61::Channel {
+                physical,
+                reserved1: 0,
+                reserved2: 0,
+                attribute,
+            }
+            .write()
+            .is_err()
+        );
+    }
+    // RU-42PZ61 p.41 accepts picture size 20; RU-42PX10 p.38 stops at 14.
+    assert!(pz61::PictureSize { value: 0x20 }.write().is_ok());
+    assert!(px10::PictureSize { value: 0x15 }.write().is_err());
+    // U514A p.36 and MW-71PY10 p.35: split zoom 2, 4 and 9 way selections.
+    assert!(pm1m::SplitZoom { value: 0x45 }.write().is_ok());
+    assert!(mw71::SplitZoom { value: 0x25 }.write().is_err());
+    assert!(pm1m::AudioMute { value: 2 }.write().is_err());
+}
+
+#[test]
 fn coverage_includes_every_record() {
     let readme = include_str!("../README.md");
     macro_rules! check {
@@ -799,6 +870,13 @@ fn coverage_includes_every_record() {
         lh20,
         webos2,
         webos3,
-        sm5
+        sm5,
+        m4210n,
+        m4210c,
+        m4212c,
+        mw71,
+        pm1m,
+        pz61,
+        px10
     );
 }
