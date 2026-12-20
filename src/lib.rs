@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 pub mod commands;
+pub mod management;
 pub mod network;
 pub mod protocol;
 use std::io::{self, Read, Write};

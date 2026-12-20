@@ -67,6 +67,30 @@ assert_eq!(Command::Volume(15).line()?, "VOLUME_CONTROL 15");
 
 The IP guide lists power off only. It discusses Wake on LAN separately. The serial `sn 80/81/82` operations configure wired networking. They do not establish a port for serial-over-TCP. No other LG LAN endpoint, encryption or authentication protocol is assumed.
 
+## Device information and monitoring
+
+These codecs implement the cited specifications without hardware testing. Supply a webOS TV app bridge or an SNMP receiver. Neither interface establishes a remote command channel.
+
+Interface | Operation | Source and scope
+--- | --- | ---
+On-device Luna | `getSystemInfo` one-shot or subscription, model, firmware, SDK, UHD, 3D | [LG TV Device Information, getSystemInfo](https://webostv.developer.lge.com/develop/references/tv-device-information), webOS TV 1.2+, board type from 2.0
+SNMP common | 1000 disconnected, 1007 offline | [SuperSign Control 1.9 p.59][trap]
+SNMP player | 1 power off, 1001 CPU temperature, 1002 CPU usage, 1004 resolution, 1005 storage | [SuperSign Control 1.9 p.59][trap]
+SNMP display | 25 signal, 26 board temperature, 30 fan, 32 backlight, 2001 pixel sensor, 2002 door | [SuperSign Control 1.9 p.59][trap]
+
+[trap]: https://www.lg.com/us/business/display-solutions/supersign-w-lite/downloads/LG_SuperSign_Control_v1_9_0_Eng.pdf#page=59
+
+Pass the parameters to `management::SERVICE` and `management::METHOD` through the app bridge. Model and firmware require user agreements. Preserve prior values for omitted keys in subscription updates. A model string alone cannot establish serial command support.
+
+```rust
+use lg_rs::management::{parameters, parse_info, Property};
+let request = parameters(&[Property::Model, Property::Sdk], false)?;
+assert_eq!(request["keys"][0], "modelName");
+let info = parse_info(br#"{"returnValue":true,"sdkVersion":"2.0.0"}"#)?;
+assert_eq!(info.model, None);
+# Ok::<(), lg_rs::Error>(())
+```
+
 ## Scope and unresolved documentation
 
 - Coverage is bounded by the cited manuals. No complete LG model-to-command registry, universal LAN protocol or comprehensive list of regional firmware changes was found. Later webOS revisions, unlisted models, proprietary service operations, projector-specific functions and consumer app APIs are outside the verified source set.
