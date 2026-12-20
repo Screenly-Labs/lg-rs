@@ -191,6 +191,8 @@ pub mod wp600;
 
 mod variable;
 pub use variable::{Delete, IpMode, Slot, WiredNetwork};
+pub mod bd430;
+pub mod bu50rg;
 pub mod commercial_tv;
 pub mod lk;
 pub mod ln;
