@@ -45,7 +45,7 @@ records! {
     100 rw NoIrPowerOff "mn" "FF" { value: 0x00..=0x01 } "01";
     101 wo Reset "fk" "FF" { value: 0x00|0x02 } "02";
     101 ro Temperature "dn" "FF" { celsius_code: 0x00..=0xFF } "FF";
-    100 rw Language "fi" "FF" { value: 0x00..=0x15 } "14";
+    100 rw Language "fi" "FF" { value: 0x00..=0x15 } "15";
     102 rw RedGain "jm" "FF" { value: 0x00..=0xFE } "FE";
     102 rw GreenGain "jn" "FF" { value: 0x00..=0xFE } "FE";
     102 rw BlueGain "jo" "FF" { value: 0x00..=0xFE } "FE";
@@ -122,7 +122,8 @@ records! {
     117 rw BlackLevel "sn AE" "FF" { value: 0x00..=0x02 } "02";
     117 rw SyncMode "sn B0" "FF" { value: 0x00..=0x01 } "01";
     117 wo DeepColor "sn AF" "FF" { port: 0x70|0x90..=0x92|0x95..=0x99|0xC0..=0xC3, enabled: 0x00..=0x01 } "70 01";
-    118 wo InputManager "sn B1" "FF" { port: 0x90..=0x93|0x95..=0x99|0xC0..=0xC3, pc: 0x00..=0x01 } "92 01";
+    118 wo BaseInputManager "sn B1" "FF" { port: 0x90..=0x92|0x95..=0x99|0xC0..=0xC3, pc: 0x00..=0x01 } "92 01";
+    122 wo InputManager "sn B1" "FF" { port: 0x90..=0x93|0x95..=0x99|0xC0..=0xC3, pc: 0x00..=0x01 } "93 01";
     118 rw PcPower "sn 8B" "FF" { value: 0x00..=0x02 } "02";
     118 rw LocalDimming "sn C1" "FF" { value: 0x00..=0x01 } "01";
     118 rw FrameControl "sn B7" "FF" { value: 0x00..=0x01 } "01";

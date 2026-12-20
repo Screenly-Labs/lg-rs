@@ -153,6 +153,7 @@ fn identity() {
     diagnostics!(wv); // pp.76–77
     diagnostics!(ws); // pp.63,65
     diagnostics!(signage); // webOS 3.2 p.63
+    diagnostics!(six); // 110UM5K-B p.101
     diagnostics!(led); // webOS 4.0 LED p.70
 }
 
@@ -279,6 +280,8 @@ macro_rules! shared {
 fn signage_frames() {
     shared!(signage);
     shared!(led);
+    // LG 110UM5K-B pp.101–112, serial, fail-over, network, tile, multi-screen and schedules.
+    shared!(six);
     // LG webOS 3.2 pp.74,77 and 4.0 LED p.89.
     vector(
         signage::weekly_at(Slot(1)).unwrap(),
@@ -295,48 +298,62 @@ fn signage_frames() {
         "sn 01 A7 00001111",
         "n 01 OKa7 00001111x",
     );
-    vector(
-        led::change_password([0; 6], [1; 6]).unwrap(),
-        "sn 01 A7 000000 111111",
-        "n 01 OKa7 000000 111111x",
-    );
-    assert!(led::change_password([10; 6], [1; 6]).is_err());
-    // LG webOS 4.0 LED pp.74,85–86.
-    assert_eq!(
-        vector(led::fan_speeds(), "sv 01 09 FF", "v 01 OK0901002008x"),
-        [256, 8200]
-    );
-    assert_eq!(
-        vector(led::illumination(), "sv 01 17 FF", "v 01 OK1703E8x"),
-        1000
-    );
-    assert_eq!(vector(led::set_id(), "jx 01 FF", "x 01 OK31x"), 1);
-    assert_eq!(
-        led::set_id().decode(1000, b"x 3e8 OK31303030x").unwrap(),
-        1000
-    );
-    assert_eq!(
-        vector(led::change_id(1000).unwrap(), "jx 01 03 E8", "x 01 OK03E8x"),
-        1000
-    );
-    assert!(vector(
-        led::lcin_power(true),
-        "sn 01 B8 0001",
-        "n 01 OKB80001x"
-    ));
-    assert_eq!(
-        vector(
-            led::lcin_brightness(None).unwrap(),
-            "sn 01 B8 01FF",
-            "n 01 OKB80164x"
-        ),
-        100
-    );
-    assert_eq!(
-        vector(led::transfer("01").unwrap(), "sn 01 CB 01", "n 01 OKCB02x"),
-        "02"
-    );
-    assert!(led::transfer("01\r").is_err());
+    // LG webOS 4.0 LED pp.74,85–86,89 and 110UM5K-B pp.105,116–117,120.
+    macro_rules! peripherals {
+        ($model:ident) => {{
+            vector(
+                $model::change_password([0; 6], [1; 6]).unwrap(),
+                "sn 01 A7 000000 111111",
+                "n 01 OKa7 000000 111111x",
+            );
+            assert!($model::change_password([10; 6], [1; 6]).is_err());
+            assert_eq!(
+                vector($model::fan_speeds(), "sv 01 09 FF", "v 01 OK0901002008x"),
+                [256, 8200]
+            );
+            assert_eq!(
+                vector($model::illumination(), "sv 01 17 FF", "v 01 OK1703E8x"),
+                1000
+            );
+            assert_eq!(vector($model::set_id(), "jx 01 FF", "x 01 OK31x"), 1);
+            assert_eq!(
+                $model::set_id().decode(1000, b"x 3e8 OK31303030x").unwrap(),
+                1000
+            );
+            assert_eq!(
+                vector(
+                    $model::change_id(1000).unwrap(),
+                    "jx 01 03 E8",
+                    "x 01 OK03E8x"
+                ),
+                1000
+            );
+            assert!(vector(
+                $model::lcin_power(true),
+                "sn 01 B8 0001",
+                "n 01 OKB80001x"
+            ));
+            assert_eq!(
+                vector(
+                    $model::lcin_brightness(None).unwrap(),
+                    "sn 01 B8 01FF",
+                    "n 01 OKB80164x"
+                ),
+                100
+            );
+            assert_eq!(
+                vector(
+                    $model::transfer("01").unwrap(),
+                    "sn 01 CB 01",
+                    "n 01 OKCB02x"
+                ),
+                "02"
+            );
+            assert!($model::transfer("01\r").is_err());
+        }};
+    }
+    peripherals!(led);
+    peripherals!(six);
     assert!(
         led::BrightnessRange {
             maximum: 0,
@@ -369,6 +386,8 @@ fn timers() {
     slots!(m4214, "d 01 OK3F0203x", "e 01 OK3F0203x");
     slots!(ws, "d 01 OKF1040203x", "e 01 OKF1040203x");
     slots!(led, "d 01 OK040203x", "e 01 OK040203x");
+    // LG 110UM5K-B pp.115–116.
+    slots!(six, "d 01 OK040203x", "e 01 OK040203x");
     vector(
         m3204::timer_input_at(Slot(1)).unwrap(),
         "fu 01 F1 FF",

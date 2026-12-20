@@ -434,6 +434,18 @@ Command | API variant | Section page
 
 The `six` profile follows the [LG 110UM5K-B User Guide](https://cdn.assetserver.net/_assets/lg/pdf/110um5kb-use.pdf), pp.87–123. The [WP600-B guide](https://cdn.assetserver.net/_assets/lg/pdf/wp600b-manual.pdf) and [earlier 6.0 guide](https://cdn.cs.1worldsync.com/16/28/16286124-e93f-4603-b62f-894973d634d6.pdf) are separate revisions. Check support before sending commands. Set IDs run from 1 to 1000 (p.96). Screen Share Lock changes restart the display. SI App E8 is write-only. Deep Color has two definitions on pp.117 and 122. Only 8K models support resolution 02.
 
+The command numbers are shared through 113 in the earlier 6.0 guide and through 129 in the WP600-B manual. For corresponding pages in the table below, subtract five for early 6.0 and two for WP600-B printed pages. Use the following narrower records where indicated.
+
+Guide | Code | Record and documented difference | Printed page
+---|---|---|---
+Earlier 6.0 | `xb` | `six_early::Input` omits USB-C C5/D5, SI App E8 and SDI F0–F9 | 92
+Earlier 6.0 | `xc` | `six_early::MultiScreen` omits F0–F3 | 104
+Earlier 6.0 | `sn B1` | `six_early::InputManager` omits HDMI4 | 113
+WP600-B | `xb` | `wp600::Input` omits C5/D5. Use `six::SiApp` for E8 writes | 95
+WP600-B | `sn B1` | Both versions, HDMI4 only in command 124 | 116, 120
+
+Earlier 6.0 p.91 states 1000 but prints FF as the upper hexadecimal ID. Use IDs 1–255 for that guide, including shared records. The WP600-B guide p.94 explicitly gives 3E8. The 110UM5K-B and WP600-B input tables exclude F1 in xb but include F1 in xc. For SI server configuration, the p.123 transmission diagram joins the data fields while the IP, port and FQDN examples separate them. The writer follows the examples and the ACK parser follows the packed diagram.
+
 Timers support 16 or 21 slots depending on model. The day table starts at 02 despite a heading starting at 01. Cinema LED 2K position has a conflicting upper offset (+222 versus +111), so the API exposes the wire index. The FQDN length field starts at 01 despite a parenthetical zero. Use 1–64 bytes in the documented range 21–FE. The guide calls this ASCII despite allowing bytes above 7F.
 
 Code | Operation | Guide page
@@ -552,7 +564,7 @@ Code | Operation | Guide page
 `sn B0` | SyncMode | 117
 `sn 87` | ScanInversion | 118
 `sn 8B` | PcPower | 118
-`sn B1` | InputManager | 118
+`sn B1` | BaseInputManager (96), InputManager with HDMI4 (124) | 118, 122
 `sn B7` | FrameControl | 118
 `sn BE` | AutoPictureLevel | 118
 `sn C1` | LocalDimming | 118
