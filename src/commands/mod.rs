@@ -195,6 +195,7 @@ pub mod lt;
 pub mod lt_tlt;
 pub mod lw;
 pub mod m3204;
+pub mod m3800;
 pub mod m4214;
 pub mod m4224;
 pub mod signage_update;
