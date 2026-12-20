@@ -1036,7 +1036,14 @@ fn coverage_includes_every_record() {
         dx630,
         bf60,
         au810,
-        pw1000
+        pw1000,
+        bx327,
+        bx403b,
+        bx501b,
+        bx401c,
+        dx540,
+        rdjt90,
+        cf3dat
     );
 }
 
