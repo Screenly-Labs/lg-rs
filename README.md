@@ -631,3 +631,44 @@ Command | Operation | us770 | ln766 | lt | ut | un | ur
 `xu` | ColorTemperature | 116 | 140 | 30 | 32 | 30 | 32
 
 The UR guide shows a five-byte md reply for a seven-byte request, while UN shows all seven. UR lists only 00–04 in the detailed energy-saving table. Installer key layouts and input availability vary. LT and UT combine the two printed key tables. No equivalence is asserted for setup guides 206-4323, 206-4339, 206-4317, 206-4340, 206-4346, 206-4376, 206-4333, 206-4394 or 206-4278.
+
+## Additional network coverage
+
+The 9761 Telnet table above also appears in [LG LH570/5700 MFL69272417 PDF pp.29–32](https://images.webfronts.com/cache/rdumkfaukpfc.pdf) and [External Control Device Setup pp.13–16](https://www.proaudioinc.com/Dealer_Area/RS232C_EN_160526.pdf). For Wake on LAN, enable Mobile TV On under Settings → General in the former and directly under Settings in the latter. The guides refer users to a WOL app. The [signage guide](https://cdn.assetserver.net/_assets/lg/pdf/110um5kb-use.pdf) covers wired and wireless activation on pp.38,107,110. Supply a WOL sender separately. These sources do not define its packet layout or destination port.
+
+### NetCast 3.0 (2012) and 4.0 (2013)
+
+All rows cite [LG UDAP 2.0 Specifications for Second Screen TV and Companion Apps](https://webostv.developer.lge.com/assets/netcast/NetCast-UDAP.pdf), applicability p.1. Use `udap` with your UDP and HTTP clients. Check the discovery location against the sender before retrieving it. Use the advertised port (8080 in LG’s examples), verify service support, and keep pairing bodies private. HTTP status 200 acknowledges a command. An app operation may report its result later by event.
+
+Service | API | Pages
+---|---|---
+Discovery | M-SEARCH, B-SEARCH, LOCATION | 7–11
+Description | device model, HTTP port, service API lists | 12–17
+Pairing | showKey, hello, byebye, update | 19–24
+HTTP | command, event, data and HTTP status | 25–31
+netrcu | HandleKeyInput, decimal keys 1–15, 20–52, 400–417 | 42, 74–76
+netrcu | HandleTouchMove, HandleTouchClick, HandleTouchWheel | 43–44
+netrcu | HandleChannelChange | 45
+netrcu | CursorVisible, ChannelChanged, CallStateChanged, DragMode, 3DMode | 46–50
+netrcu | cur_channel, channel_list, context_ui, volume_info, screen_image, is_3d | 50–54
+smartText | KeyboardVisible, TextEdited | 55–58
+mobilehome | AppExecute, AppTerminate | 62–63
+mobilehome | Mobilehome_App_Errstate, Mobilehome_App_Change | 63–64
+mobilehome | applist_get, appnum_get, appicon_get | 65–67
+AppToApp | run, term, send, event/0/send | 69–71
+AppToApp | application ID by name, status | 72–73
+
+```rust
+use lg_rs::udap::{Command, Key, Query};
+let volume = Query::Volume.request()?;
+assert_eq!(volume.path, "/udap/api/data?target=volume_info");
+let up = Command::Key(Key::try_from(24)?).request();
+assert_eq!(up.path, "/udap/api/command");
+# Ok::<(), lg_rs::Error>(())
+```
+
+Page 30 illustrates an event with a command URL. The codec uses the event endpoint on p.45. Page 64 gives Delete in the table and remove in the XML. The parser accepts both. Pages 70–73 describe eight-byte app IDs but give a shorter example, so hexadecimal strings retain their original width. Channel and app rows preserve XML field names. UDP sockets, HTTP sessions, callback hosting and persistent connection timing belong to the caller.
+
+### Missing network specifications
+
+No published LG command table was verified for encrypted IP Control, general signage RS-232 over TCP 9761 or a signage SNMP MIB. SuperSign trap decoding does not define SNMP polling. The [6.x guide](https://cdn.assetserver.net/_assets/lg/pdf/110um5kb-use.pdf) lists SNMP 2.0 on p.23 and Crestron Connected on pp.50–51 (V1 default port 41794 and IP ID 3–254). It does not define Crestron messages. The [webOS Signage developer portal](https://webossignage.developer.lge.com/) requires partner credentials for SCAP documentation.

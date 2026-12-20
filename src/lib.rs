@@ -3,6 +3,7 @@ pub mod commands;
 pub mod management;
 pub mod network;
 pub mod protocol;
+pub mod udap;
 use std::io::{self, Read, Write};
 
 /// A duplex byte stream. Implementations should enforce finite I/O timeouts.
