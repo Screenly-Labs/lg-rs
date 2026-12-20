@@ -1002,7 +1002,12 @@ fn coverage_includes_every_record() {
         ls75,
         se3,
         lv35,
-        bu50rg
+        bu50rg,
+        bx220,
+        bg630,
+        an110,
+        dx630,
+        bf60
     );
 }
 
@@ -1183,4 +1188,59 @@ fn probeam_projector() {
         bu50rg::Power::ON
     );
     assert_eq!(display.into_inner().tx, b"ka 3E8 01\r");
+}
+
+#[test]
+fn projectors() {
+    // BX220-JD p.26 baud, p.28 and p.30 DTV inputs acknowledged in PC format.
+    assert_eq!(bx220::Power::read().baud(), 115200);
+    assert_eq!(
+        vector(bx220::input_rgb_dtv(), "kb 01 06", "b 01 OK07x").value,
+        7
+    );
+    assert_eq!(
+        vector(bx220::input_dvi_dtv(), "kb 01 08", "b 01 OK09x").value,
+        9
+    );
+    assert_eq!(
+        vector(bx220::external_input_rgb_dtv(), "xb 01 50", "b 01 OK60x").value,
+        0x60
+    );
+    let dvi = bx220::external_input_dvi_dtv();
+    assert_eq!(dvi.baud(), 115200);
+    assert!(dvi.decode(1, b"b 01 OK70x").is_err());
+    assert_eq!(dvi.decode(1, b"b 01 OK80x").unwrap().value, 0x80);
+    assert!(bx220::Input { value: 6 }.write().is_err());
+    assert!(matches!(
+        bx220::Power::read().decode(1, b"a 01 NG02x"),
+        Err(Error::Unsupported)
+    ));
+    // BG630 p.58: 9600 baud, NG data 00 (illegal code); p.62 ku omits 03.
+    assert_eq!(bg630::Power::read().baud(), 9600);
+    assert!(matches!(
+        bg630::Power::read().decode(1, b"a 01 NG00x"),
+        Err(Error::Rejected(0))
+    ));
+    assert!(bg630::ColorTemperature { value: 3 }.write().is_err());
+    assert_eq!(
+        vector(
+            bg630::MonitorOut { value: 2 }.write().unwrap(),
+            "nr 01 02",
+            "r 01 OK02x"
+        )
+        .value,
+        2
+    );
+    // AN110B-JD p.36 baud; p.38 acknowledges DTV inputs unchanged.
+    assert_eq!(an110::Input::read().baud(), 115200);
+    assert!(an110::Input { value: 6 }.write().is_ok());
+    // DX630-JD p.32 baud and p.35 Natural colour temperature.
+    assert_eq!(
+        dx630::ColorTemperature { value: 4 }.write().unwrap().baud(),
+        9600
+    );
+    // BF50NST/BF60PST section p.17: band 5, step 20 packs to 94.
+    assert_eq!(bf60::Equalizer::new(5, 20).unwrap().value, 0x94);
+    assert!(bf60::Equalizer::new(1, 21).is_err());
+    assert!(bf60::ScreenMute { value: 0x10 }.write().is_ok());
 }

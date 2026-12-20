@@ -168,7 +168,12 @@ macro_rules! check_read {
         assert_eq!(req.decode(1, $ack.as_bytes()).unwrap(), $value);
     };
 }
+pub mod an110;
+pub mod bf60;
+pub mod bg630;
+pub mod bx220;
 pub mod dvr;
+pub mod dx630;
 pub mod early_tv;
 pub mod lb;
 pub mod lc2d;
