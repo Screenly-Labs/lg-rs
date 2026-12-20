@@ -589,6 +589,56 @@ fn command_echo() {
         ),
         (0, 30, 3)
     );
+    // 47LG90 SAC30708020 REV08, PDF p.137, digital channel 30-3.
+    assert_eq!(
+        echoed(
+            lg90::tune(0, 30, 3, 0x22).unwrap(),
+            1,
+            "ma 01 00 00 1E 00 03 22",
+            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
+        ),
+        (0, 30, 3)
+    );
+    // 42/47/55LH90 SAC33601906 REV01, PDF p.119, digital channel 30-3.
+    assert_eq!(
+        echoed(
+            lh90::tune(0, 30, 3, 0x22).unwrap(),
+            1,
+            "ma 01 00 00 1E 00 03 22",
+            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
+        ),
+        (0, 30, 3)
+    );
+    // LD420/450/520 and LE5300/5500/7300 SAC34134204 REV10, PDF p.157, digital channel 30-3.
+    assert_eq!(
+        echoed(
+            ld420::tune(0, 30, 3, 0x22).unwrap(),
+            1,
+            "ma 01 00 00 1E 00 03 22",
+            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
+        ),
+        (0, 30, 3)
+    );
+    // LX9500 SAC34134205, PDF p.187, digital channel 30-3.
+    assert_eq!(
+        echoed(
+            lx9500::tune(0, 30, 3, 0x22).unwrap(),
+            1,
+            "ma 01 00 00 1E 00 03 22",
+            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
+        ),
+        (0, 30, 3)
+    );
+    // LX6500 SAC34134203, PDF p.189, digital channel 30-3.
+    assert_eq!(
+        echoed(
+            lx6500::tune(0, 30, 3, 0x22).unwrap(),
+            1,
+            "ma 01 00 00 1E 00 03 22",
+            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
+        ),
+        (0, 30, 3)
+    );
     assert!(lh20::tune(0, 30, 3, 0x17).is_err());
     // 38289U0527B p.56 documents no echo, so an echoed frame is rejected.
     let mute = lc2d::AudioMute { value: 1 }.write().unwrap();
@@ -1028,6 +1078,10 @@ fn coverage_includes_every_record() {
         lc2d,
         lc7d,
         lg60,
+        lg90,
+        lh90,
+        ld420,
+        lx9500,
         lh20,
         webos2,
         webos3,
