@@ -169,6 +169,7 @@ macro_rules! check_read {
     };
 }
 pub mod an110;
+pub mod au810;
 pub mod bf60;
 pub mod bg630;
 pub mod bx220;

@@ -1034,7 +1034,8 @@ fn coverage_includes_every_record() {
         bg630,
         an110,
         dx630,
-        bf60
+        bf60,
+        au810
     );
 }
 
@@ -1270,4 +1271,9 @@ fn projectors() {
     assert_eq!(bf60::Equalizer::new(5, 20).unwrap().value, 0x94);
     assert!(bf60::Equalizer::new(1, 21).is_err());
     assert!(bf60::ScreenMute { value: 0x10 }.write().is_ok());
+    // AU810PB/HU810PW section p.16: Iris Mode BrightRoom; p.17 equalizer.
+    assert_eq!(au810::IrisMode { value: 2 }.write().unwrap().baud(), 9600);
+    assert_eq!(au810::Equalizer::new(5, 20).unwrap().value, 0x94);
+    assert!(au810::ColorTemperature { value: 3 }.write().is_err());
+    assert!(au810::Aspect { value: 3 }.write().is_err());
 }
