@@ -166,6 +166,11 @@ impl<R> Request<R> {
             }
             let mut data = ack.strip_prefix("OK").ok_or(Bad)?;
             if let Some((_, sub)) = self.code.split_once(' ') {
+                // webOS 2.0/3.0 and SM5 print `OK 16 01` for some selector
+                // ACKs (sn 16, sn 1A). Accept that spacing as well as the
+                // packed form the other diagrams use.
+                let spaced = data.starts_with(' ');
+                data = data.strip_prefix(' ').unwrap_or(data);
                 if !data
                     .get(..2)
                     .is_some_and(|prefix| prefix.eq_ignore_ascii_case(sub))
@@ -173,6 +178,9 @@ impl<R> Request<R> {
                     return Err(Bad);
                 }
                 data = &data[2..];
+                if spaced {
+                    data = data.strip_prefix(' ').unwrap_or(data);
+                }
             }
             data
         };
