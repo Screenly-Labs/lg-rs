@@ -77,6 +77,7 @@ fn xml(kind: &str, name: &str, params: &[(&str, String)]) -> Request {
     for (tag, value) in params {
         let v = value
             .replace('&', "&amp;")
+            .replace('\n', "&#10;")
             .replace('<', "&lt;")
             .replace('>', "&gt;")
             .replace('"', "&quot;")
@@ -98,7 +99,15 @@ pub enum Pairing<'a> {
     Bye(u16),
     Update { new: Ipv4Addr, expired: Ipv4Addr },
 }
-impl Pairing<'_> {
+impl<'a> Pairing<'a> {
+    /// Validate a pairing key before building hello (p.19). Keep leading zeroes.
+    pub fn hello(key: &'a str, port: u16) -> Result<Self> {
+        if key.len() != 6 || !key.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(Error::InvalidField("pairing key"));
+        }
+        Ok(Self::Hello { key, port })
+    }
+
     /// Encode the pairing XML (pp.19–24).
     pub fn request(self) -> Request {
         match self {
@@ -454,12 +463,21 @@ impl Query<'_> {
             return Err(Bad);
         };
         Ok(match self {
-            Self::Volume => Data::Volume {
-                mute: field(f, "mute")?,
-                min: field(f, "minLevel")?,
-                max: field(f, "maxLevel")?,
-                level: field(f, "level")?,
-            },
+            Self::Volume => {
+                // UDAP p.54. The maximum comes from the host.
+                let min = field(f, "minLevel")?;
+                let max = field(f, "maxLevel")?;
+                let level = field(f, "level")?;
+                if min != 0 || !(min..=max).contains(&level) {
+                    return Err(Bad);
+                }
+                Data::Volume {
+                    mute: field(f, "mute")?,
+                    min,
+                    max,
+                    level,
+                }
+            }
             Self::ThreeD => Data::ThreeD(field(f, "is3D")?),
             Self::Ui => Data::TouchPad(match value(f, "mode")? {
                 "TouchPad" => true,
@@ -610,5 +628,131 @@ impl Event {
             },
             _ => return Err(Error::Unsupported),
         })
+    }
+}
+
+/// Broadcast delivery types from ChannelChanged and channel query tables (pp.48,51–52).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Delivery {
+    Terrestrial,
+    Cable,
+    Satellite,
+}
+
+/// Channel data common to channel_list and cur_channel (pp.51–52).
+/// Keep the original row for display labels and program metadata.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Channel<'a> {
+    pub name: &'a str,
+    pub delivery: Delivery,
+    pub major: u32,
+    pub minor: u32,
+    pub source_index: u32,
+    pub physical: u32,
+}
+impl<'a> TryFrom<&'a Fields> for Channel<'a> {
+    type Error = Error;
+    fn try_from(row: &'a Fields) -> Result<Self> {
+        Ok(Self {
+            name: value(row, "chname")?,
+            delivery: match value(row, "chtype")? {
+                "terrestrial" => Delivery::Terrestrial,
+                "cable" => Delivery::Cable,
+                "satellite" => Delivery::Satellite,
+                _ => return Err(Bad),
+            },
+            major: field(row, "major")?,
+            minor: field(row, "minor")?,
+            source_index: field(row, "sourceIndex")?,
+            physical: field(row, "physicalNum")?,
+        })
+    }
+}
+impl Channel<'_> {
+    /// Build HandleChannelChange using all four physical tuning fields (p.45).
+    pub fn tune(&self) -> Command<'static> {
+        Command::Channel {
+            major: self.major,
+            minor: self.minor,
+            source_index: self.source_index,
+            physical: self.physical,
+        }
+    }
+}
+
+/// A Mobile Home app list row (pp.65–66).
+pub struct App<'a> {
+    pub id: AppId<'a>,
+    pub name: &'a str,
+    pub category: Category,
+    pub content_id: &'a str,
+    pub adult: bool,
+    pub icon_name: &'a str,
+}
+impl<'a> TryFrom<&'a Fields> for App<'a> {
+    type Error = Error;
+    fn try_from(row: &'a Fields) -> Result<Self> {
+        Ok(Self {
+            id: AppId::try_from(value(row, "auid")?).map_err(|_| Bad)?,
+            name: value(row, "name")?,
+            category: match value(row, "type")? {
+                "2" => Category::Premium,
+                "3" => Category::MyApps,
+                _ => return Err(Bad),
+            },
+            content_id: value(row, "cpid")?,
+            adult: field(row, "adult")?,
+            icon_name: value(row, "icon_name")?,
+        })
+    }
+}
+impl<'a> App<'a> {
+    /// Request its icon by ID and application name (p.67).
+    pub fn icon(&self) -> Query<'a> {
+        Query::Icon(self.id, self.name)
+    }
+    /// Execute with the content identifier from the list (p.62).
+    pub fn execute(&self) -> Command<'a> {
+        Command::Execute(self.id, self.name, self.content_id)
+    }
+    /// Terminate the listed application (p.63).
+    pub fn terminate(&self) -> Command<'a> {
+        Command::Terminate(self.id, self.name)
+    }
+}
+
+/// Source names and type values in ChannelChanged (UDAP pp.47–48).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Input {
+    Antenna,
+    Hdmi(u32),
+    Component(u32),
+    Composite(u32),
+    Rgb,
+}
+impl TryFrom<&Fields> for Input {
+    type Error = Error;
+    fn try_from(row: &Fields) -> Result<Self> {
+        let name = value(row, "inputSourceName")?;
+        match (value(row, "inputSourceType")?, name) {
+            ("0", "Antenna") => Ok(Self::Antenna),
+            ("2", "RGB") => Ok(Self::Rgb),
+            ("1", _) => {
+                for (prefix, make) in [
+                    ("HDMI", Self::Hdmi as fn(u32) -> Self),
+                    ("Composite", Self::Composite),
+                    ("Component", Self::Component),
+                ] {
+                    if let Some(s) = name.strip_prefix(prefix) {
+                        if !s.bytes().all(|b| b.is_ascii_digit()) {
+                            return Err(Bad);
+                        }
+                        return s.parse().map(make).map_err(|_| Bad);
+                    }
+                }
+                Err(Bad)
+            }
+            _ => Err(Bad),
+        }
     }
 }

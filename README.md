@@ -719,7 +719,7 @@ assert_eq!(up.path, "/udap/api/command");
 # Ok::<(), lg_rs::Error>(())
 ```
 
-Page 30 illustrates an event with a command URL. The codec uses the event endpoint on p.45. Page 64 gives Delete in the table and remove in the XML. The parser accepts both. Pages 70–73 describe eight-byte app IDs but give a shorter example, so hexadecimal strings retain their original width. Channel and app rows preserve XML field names. UDP sockets, HTTP sessions, callback hosting and persistent connection timing belong to the caller.
+Page 30 illustrates an event with a command URL. The codec uses the event endpoint on p.45. Page 64 gives Delete in the table and remove in the XML. The parser accepts both. Pages 70–73 describe eight-byte app IDs but give a shorter example, so hexadecimal strings retain their original width. Channel and app rows preserve XML field names. Use `Channel::try_from` or `App::try_from` on a returned row and `Input::try_from` on ChannelChanged fields. Use `Pairing::hello` to validate a six-digit key including leading zeroes (p.19). UDP sockets, HTTP sessions, callback hosting and persistent connection timing belong to the caller.
 
 ### Missing network specifications
 
