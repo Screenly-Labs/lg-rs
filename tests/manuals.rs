@@ -491,6 +491,85 @@ fn invalid_and_cross_profile_frames() {
     );
 }
 
+// Replies after the command echo, from the 2007–2009 US TV manuals.
+fn echoed<R: Debug>(req: Request<R>, id: u8, sent: &str, reply: &'static str) -> R {
+    let mut display = Monitor::new(
+        Stream {
+            rx: reply.as_bytes(),
+            ..Default::default()
+        },
+        id,
+    )
+    .unwrap();
+    let value = display.execute(req).unwrap();
+    let stream = display.into_inner();
+    assert_eq!(stream.tx, format!("{sent}\r").as_bytes());
+    // Only the CR LF that follows the ACK may remain.
+    assert_eq!(stream.rx, b"\r\n");
+    value
+}
+
+#[test]
+fn command_echo() {
+    // 42LC7D printed p.88: "ka 01 01 (CR) (LF) a 01 OK 01 x (CR) (LF)".
+    let power = lc7d::Power { value: 1 }.write().unwrap();
+    assert!(power.echoes_command());
+    assert_eq!(
+        echoed(power, 1, "ka 01 01", "ka 01 01\r\na 01 OK 01 x\r\n").value,
+        1
+    );
+    // The NG example on the same page. Data 2 is an unsupported function.
+    assert!(matches!(
+        lc7d::Power { value: 1 }
+            .write()
+            .unwrap()
+            .decode(1, b"ka 01 01\r\na 01 NG 01 x"),
+        Err(Error::Rejected(1))
+    ));
+    assert!(matches!(
+        lc7d::Power::read().decode(1, b"ka 01 FF\r\na 01 NG02x"),
+        Err(Error::Unsupported)
+    ));
+    // SAC30708020 p.131: Set ID 10 is sent as '0','a' and data in lowercase.
+    // The echoed xb must not end the frame at its leading x.
+    assert_eq!(
+        echoed(
+            lg60::Input { value: 0x93 }.write().unwrap(),
+            10,
+            "xb 0A 93",
+            "xb 0A 93\r\nb 0a OK93x\r\n"
+        )
+        .value,
+        0x93
+    );
+    assert_eq!(
+        echoed(
+            lh20::Key { code: 0xCE }.write().unwrap(),
+            10,
+            "mc 0A CE",
+            "\r\nmc 0A CE\r\nc 0a OKcex\r\n"
+        )
+        .code,
+        0xCE
+    );
+    // SAC33601901 p.115: the tuning ACK omits the attribute byte.
+    assert_eq!(
+        echoed(
+            lh20::tune(0, 30, 3, 0x22).unwrap(),
+            1,
+            "ma 01 00 00 1E 00 03 22",
+            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
+        ),
+        (0, 30, 3)
+    );
+    assert!(lh20::tune(0, 30, 3, 0x17).is_err());
+    // 38289U0527B p.56 documents no echo, so an echoed frame is rejected.
+    let mute = lc2d::AudioMute { value: 1 }.write().unwrap();
+    assert!(!mute.echoes_command());
+    assert!(mute.decode(1, b"ke 01 01\r\ne 01 OK01x").is_err());
+    assert_eq!(mute.decode(1, b"e 01 OK01x").unwrap().value, 1);
+}
+
 #[test]
 fn coverage_includes_every_record() {
     let readme = include_str!("../README.md");
@@ -523,6 +602,10 @@ fn coverage_includes_every_record() {
         signage,
         signage_update,
         led,
-        uh
+        uh,
+        lc2d,
+        lc7d,
+        lg60,
+        lh20
     );
 }
