@@ -596,50 +596,10 @@ fn command_echo() {
         ),
         (0, 30, 3)
     );
-    // 47LG90 SAC30708020 REV08, PDF p.137, digital channel 30-3.
-    assert_eq!(
-        echoed(
-            lg90::tune(0, 30, 3, 0x22).unwrap(),
-            1,
-            "ma 01 00 00 1E 00 03 22",
-            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
-        ),
-        (0, 30, 3)
-    );
     // LD420/450/520 and LE5300/5500/7300 SAC34134204 REV10, PDF p.157, digital channel 30-3.
     assert_eq!(
         echoed(
             ld420::tune(0, 30, 3, 0x22).unwrap(),
-            1,
-            "ma 01 00 00 1E 00 03 22",
-            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
-        ),
-        (0, 30, 3)
-    );
-    // 47LG90 SAC30708020 REV08, PDF p.137, digital channel 30-3.
-    assert_eq!(
-        echoed(
-            lg90::tune(0, 30, 3, 0x22).unwrap(),
-            1,
-            "ma 01 00 00 1E 00 03 22",
-            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
-        ),
-        (0, 30, 3)
-    );
-    // 42/47/55LH90 SAC33601906 REV01, PDF p.119, digital channel 30-3.
-    assert_eq!(
-        echoed(
-            lh90::tune(0, 30, 3, 0x22).unwrap(),
-            1,
-            "ma 01 00 00 1E 00 03 22",
-            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
-        ),
-        (0, 30, 3)
-    );
-    // 47LG90 SAC30708020 REV08, PDF p.137, digital channel 30-3.
-    assert_eq!(
-        echoed(
-            lg90::tune(0, 30, 3, 0x22).unwrap(),
             1,
             "ma 01 00 00 1E 00 03 22",
             "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
@@ -656,70 +616,10 @@ fn command_echo() {
         ),
         (0, 30, 3)
     );
-    // 47LG90 SAC30708020 REV08, PDF p.137, digital channel 30-3.
+    // LX6500 SAC34134203, PDF p.189, digital channel 30-3.
     assert_eq!(
         echoed(
-            lg90::tune(0, 30, 3, 0x22).unwrap(),
-            1,
-            "ma 01 00 00 1E 00 03 22",
-            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
-        ),
-        (0, 30, 3)
-    );
-    // 42/47/55LH90 SAC33601906 REV01, PDF p.119, digital channel 30-3.
-    assert_eq!(
-        echoed(
-            lh90::tune(0, 30, 3, 0x22).unwrap(),
-            1,
-            "ma 01 00 00 1E 00 03 22",
-            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
-        ),
-        (0, 30, 3)
-    );
-    // 47LG90 SAC30708020 REV08, PDF p.137, digital channel 30-3.
-    assert_eq!(
-        echoed(
-            lg90::tune(0, 30, 3, 0x22).unwrap(),
-            1,
-            "ma 01 00 00 1E 00 03 22",
-            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
-        ),
-        (0, 30, 3)
-    );
-    // LD420/450/520 and LE5300/5500/7300 SAC34134204 REV10, PDF p.157, digital channel 30-3.
-    assert_eq!(
-        echoed(
-            ld420::tune(0, 30, 3, 0x22).unwrap(),
-            1,
-            "ma 01 00 00 1E 00 03 22",
-            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
-        ),
-        (0, 30, 3)
-    );
-    // 47LG90 SAC30708020 REV08, PDF p.137, digital channel 30-3.
-    assert_eq!(
-        echoed(
-            lg90::tune(0, 30, 3, 0x22).unwrap(),
-            1,
-            "ma 01 00 00 1E 00 03 22",
-            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
-        ),
-        (0, 30, 3)
-    );
-    // 42/47/55LH90 SAC33601906 REV01, PDF p.119, digital channel 30-3.
-    assert_eq!(
-        echoed(
-            lh90::tune(0, 30, 3, 0x22).unwrap(),
-            1,
-            "ma 01 00 00 1E 00 03 22",
-            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
-        ),
-        (0, 30, 3)
-    );
-    // 47LG90 SAC30708020 REV08, PDF p.137, digital channel 30-3.
-    assert_eq!(
-        echoed(
-            lg90::tune(0, 30, 3, 0x22).unwrap(),
+            lx6500::tune(0, 30, 3, 0x22).unwrap(),
             1,
             "ma 01 00 00 1E 00 03 22",
             "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"

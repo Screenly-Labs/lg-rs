@@ -185,6 +185,10 @@ pub mod lg90;
 pub mod lh20;
 pub mod lh90;
 pub mod lx9500;
+/// US LCD models in [LG Owner’s Manual SAC34134203](https://gscs-b2c.lge.com/open/downloadFile?fileId=lCrXkrrQDYpdxMYBbnQmQ).
+/// PDF pp.183–189 repeat the LX9500 IR codes and serial commands (pp.181–187).
+/// Excludes plasma-only ISM. Use only the inputs present on the specific TV.
+pub use lx9500 as lx6500;
 pub mod mw71;
 pub mod oled;
 pub mod plasma;
