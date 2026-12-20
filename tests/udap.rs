@@ -293,3 +293,72 @@ fn events() {
         Event::Message("TV App Message!".into())
     );
 }
+
+#[test]
+fn validated_fields() {
+    // Pairing key and XML special characters, pp.19,25–26.
+    assert!(Pairing::hello("12 34 56", 8080).is_err());
+    assert!(Pairing::hello("01234X", 8080).is_err());
+    assert!(
+        Pairing::hello("012345", 8080)
+            .unwrap()
+            .request()
+            .body
+            .contains("<value>012345</value>")
+    );
+    let edit = Notification::Text(Edit::Editing, "a\nb").request();
+    assert!(edit.body.contains("a&#10;b"));
+    // Volume Info, pp.53–54.
+    assert!(Query::Volume.decode(200,br#"<envelope><dataList name="Volume Info"><data><mute>true</mute><minLevel>0</minLevel><maxLevel>40</maxLevel><level>41</level></data></dataList></envelope>"#).is_err());
+}
+#[test]
+fn query_rows() {
+    // Channel List example 11-1 MBC DTV, pp.51–52. Physical number and index are fixture values.
+    let Data::Rows(rows)=Query::Channels.decode(200,br#"<envelope><dataList name="Channel List"><data><chtype>terrestrial</chtype><major>11</major><minor>1</minor><sourceIndex>2</sourceIndex><physicalNum>7</physicalNum><chname>MBC DTV</chname></data></dataList></envelope>"#).unwrap() else{panic!()};
+    let ch = Channel::try_from(&rows[0]).unwrap();
+    assert_eq!(ch.delivery, Delivery::Terrestrial);
+    assert!(ch.tune().request().body.contains(
+        "<major>11</major><minor>1</minor><sourceIndex>2</sourceIndex><physicalNum>7</physicalNum>"
+    ));
+    // Mobile Home App List, pp.62–67.
+    let Data::Rows(rows)=Query::Apps(Category::All,0,0).decode(200,br#"<envelope><dataList name="App List"><data><auid>0000000000012345</auid><name>A B</name><type>3</type><cpid>abc</cpid><adult>false</adult><icon_name>img</icon_name></data></dataList></envelope>"#).unwrap() else{panic!()};
+    let app = App::try_from(&rows[0]).unwrap();
+    assert!(matches!(app.category, Category::MyApps));
+    assert!(
+        app.icon()
+            .request()
+            .unwrap()
+            .path
+            .ends_with("auid=0000000000012345&appname=A%20B")
+    );
+    assert!(
+        app.execute()
+            .request()
+            .body
+            .contains("<contentId>abc</contentId>")
+    );
+    assert!(
+        app.terminate()
+            .request()
+            .body
+            .contains("<name>AppTerminate</name>")
+    );
+}
+
+#[test]
+fn channel_sources() {
+    // ChannelChanged, UDAP pp.47–48. TV, numbered external ports and RGB.
+    for (kind, name, expected) in [
+        ("0", "Antenna", Input::Antenna),
+        ("1", "HDMI2", Input::Hdmi(2)),
+        ("1", "Component1", Input::Component(1)),
+        ("1", "Composite2", Input::Composite(2)),
+        ("2", "RGB", Input::Rgb),
+    ] {
+        let data = Fields::from([
+            ("inputSourceType".into(), kind.into()),
+            ("inputSourceName".into(), name.into()),
+        ]);
+        assert_eq!(Input::try_from(&data).unwrap(), expected)
+    }
+}
