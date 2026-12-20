@@ -285,6 +285,11 @@ macro_rules! shared {
 }
 #[test]
 fn signage_frames() {
+    // webOS 3.0 p.56 prints the Time Sync ACK as `n 01 OK 16 01x`.
+    let sync = webos3::TimeSync { value: 1 }.write().unwrap();
+    assert_eq!(sync.decode(1, b"n 01 OK 16 01x").unwrap().value, 1);
+    assert_eq!(sync.decode(1, b"n 01 OK1601x").unwrap().value, 1);
+    assert!(sync.decode(1, b"n 01 OK 17 01x").is_err());
     shared!(signage);
     shared!(led);
     // LG 110UM5K-B pp.101–112, serial, fail-over, network, tile, multi-screen and schedules.
