@@ -96,6 +96,8 @@ assert_eq!(info.model, None);
 - Coverage is bounded by the cited manuals. No complete LG model-to-command registry, universal LAN protocol or comprehensive list of regional firmware changes was found. Later webOS revisions, unlisted models, proprietary service operations, projector-specific functions and consumer app APIs are outside the verified source set.
 - The per-command tables take precedence over summary ranges. For example webOS 3.2 lists 00–01 for power in the summary and adds 02 reboot on p.59. The 3.2 time-change examples reverse the start/end labels relative to the field table. The API uses numeric boundary selectors. The brightness schedule examples mix fd/sn/ss. The command definition and later guide use ss.
 - For 3.2 the ID text says 1000 but the hex range ends at FF, so that profile stops at 255. LED specifies 3E8 explicitly. Early plasma examples show single digits and leave padding and multi-digit IDs unclear. The codec uses decimal IDs and unpadded hex data there. The M-series tile ACK shows ID 00. Some M-series individual diagrams end requests with x, conflicting with the transmission section. The codec uses CR for transmission. Both fl and fI spellings of Power Saving are exposed.
+- Older M-series and plasma manuals: the M4210N, M4210C and M3202C tile tables list 00 and 12 through 44 (55 on M3202C) with the middle rows elided; the profiles accept column and row digits 1–4 (1–5) except 11. M4210N lists Set ID as decimal 1–255 on the menu and hex 0–64 on the wire, names Command 1 as k only and has no mc command although it prints IR codes. Its xb 01/06 and kb 01/07 both read RGB and the 1:1 aspect label is cut off. The M3202C summary gives ISM 00–10 and the detail lists 1, 2, 4, 8 and 10. Its fd diagram omits the space between hours and minutes while fe includes it. On M4210N, M4210C, M3202C, MW-71PY10 and RU-42PZ61, volume mute value 0 is mute on, so these profiles use `AudioEnabled`. U514A reverses it and uses `AudioMute`. MW-71PY10 shows the NG frame without data but lists NG codes. U514A prints an extra space after the data in kz, jq and jr. The split zoom tables in U514A, MW-71PY10 and RU-42PZ61 list 21, 24, 41, 42, 44, 45, 91 and 99, including “4 of 2” and “5 of 4”. The profiles accept 21–24, 41–45 and 91–99. RU-42PZ61 lists picture size 0–14 in the summary and “0 ~ 1E (or 20)” on p.41. The profile accepts 0–20. RU-42PX10 gives 0–14 in both places.
+- The MU-60PZ12/15 manual was only found in viewers that block automated reads (manualslib, usermanual.wiki, manualmachine), so no `mu60` profile is provided.
 - Some manuals specify only “Data” for the response. The library retains ASCII serial/version and current network payloads, interprets elapsed counters as hex and handles packed hex fields for multi-byte ACKs. Confirm padding, field separators, schedule deletion replies, password echoes and downstream transfer data against the target. Lowercase x terminates a frame. Embedded x in free text is ambiguous. Reads are bounded to 4096 bytes.
 - The 2007–2009 US manuals (`lc7d`, `lg60`, `lh20`) state that the TV echoes each command and send the Set ID and data in lowercase. LC7D p.88 adds that CR LF follows the echo and the acknowledgement. These profiles skip a matching echo and leading CR LF, and never treat the x of an echoed `xb` as a terminator. The LC7D example prints a space after OK/NG and before x (`a 01 OK 01 x`), unlike its own format line, so both forms are accepted there. The TVs do not answer in standby. The 2006 `lc2d` manual documents no echo. Its `ke` data 01 mutes the sound, where LC7D and later use 01 for sound on.
 - The 2006–2009 US summaries differ from their detail pages. LC7D lists `kb` 0–9 but omits 6 in the detail table. LH20 lists `ku` 00–04 but defines 00–02. The `ma` acknowledgement returns five data bytes without the attribute byte. LG60 excludes the 32–52LG60 models from its RS-232C section.
@@ -117,6 +119,10 @@ Profile | Source and family | Baud
 `plasma` | [LG Plasma Monitor owner’s manual 3828VA0305D, MZ-42PZ13/17 and MT-42PZ15/17](https://gscs-b2c.lge.com/open/downloadFile?fileId=KROWM000031656.pdf) | 2400
 `early_tv` | [LG Plasma Monitor MT-42PZ40/41 owner’s manual](https://gscs-b2c.lge.com/open/downloadFile?fileId=KROWM000030497.pdf) | 115200
 `px` | [LG Plasma TV 42PX3RV/42PX4RV owner’s manual](https://gscs-b2c.lge.com/open/downloadFile?fileId=KROWM000106656.pdf) | 9600
+`pm1m` | [LG plasma monitor U514A, 42PM1M/42PM3MV/50PM1M (PDF pages)](https://archive.org/download/manualsonline-id-c62de028-3e27-41dd-9e30-ad8018517b9e/c62de028-3e27-41dd-9e30-ad8018517b9e.pdf) | 9600
+`mw71` | [LG MW-71PY10/MW-71PY10G plasma monitor owner’s manual](https://archive.org/download/manualzilla-id-7013847/7013847.pdf) | 9600
+`pz61` | [LG plasma TV RU-42PZ61/71, RU-50PZ61, RU-60PZ61](https://archive.org/download/manualsonline-id-81732a33-b912-4fab-8915-3990f7a5f373/81732a33-b912-4fab-8915-3990f7a5f373.pdf) | 9600
+`px10` | [LG plasma TV RU-42PX10/11/20, RU-50PX10/11/20](https://archive.org/download/manualsonline-id-3f0f729b-5ed6-48b8-b090-8d3d08179c96/3f0f729b-5ed6-48b8-b090-8d3d08179c96.pdf) | 9600
 `dvr` | [LG 50PC1DR/50PC1DRA owner’s manual 38289U0512E Rev D (PDF pages)](https://www.lg.com/us/support/products/documents/38289U0512Een_RevD.pdf) | 9600
 `lc2d` | [LG owner’s manual 38289U0527B (0603-REV03), 32/37/42LC2D, 42PC3D, 42PC1DVH, 50PC3D (US 2006)](https://web.archive.org/web/20211018073631/https://www.lg.com/us/support/products/documents/37LC2D.pdf) | 9600
 `lc7d` | [LG owner’s manual 32/37/42LC7D, 42/50PC5D (US 2007, printed pages)](https://web.archive.org/web/20240704002051/https://www.lg.com/us/support/products/documents/eng.pdf) | 9600
@@ -130,6 +136,9 @@ Profile | Source and family | Baud
 `commercial_tv` | [LG LED TV MFL71697902 (2022 revision)](https://gscs-b2c.lge.com/open/downloadFile?fileId=VGVzPw9pazQvO2H6NCtIA) | 9600
 `oled` | [LG OLED TV Safety and Reference MFL72107202 (2024)](https://gscs-b2c.lge.com/open/downloadFile?fileId=nzKZU7xsxNxjHyQj5WjA) | 9600
 `m3800` | [LG M3800S/M2900S owner’s manual (viewer pages)](https://www.manualsdir.com/manuals/162890/lg-m3800s-m2900s.html?page=24), separate `j`-frame codec | 9600
+`m4210n` | [LG M4210N-B21 user’s guide (PDF pages)](https://archive.org/download/manualzilla-id-7229449/7229449.pdf) | 9600
+`m4210c` | [LG M4210C-BA owner’s manual (manualsdir viewer pages)](https://www.manualsdir.com/manuals/387010/lg-m4210c-ba.html?page=42) | 9600
+`m4212c` | [LG M3202C/M3702C/M4212C owner’s manual 3840TRL098E (manualsdir viewer pages)](https://www.manualsdir.com/manuals/386628/lg-m3202c-ba.html?page=41) | 9600
 `m4224` | [LG Monitor Signage M4224C/F owner’s manual (PDF pages)](https://gscs-b2c.lge.com/downloadFile?fileId=KROWM000336852.pdf) | 9600
 `m3204` | [LG Monitor Signage M3204C/M4716C owner’s manual (PDF pages)](https://gscs-b2c.lge.com/downloadFile?fileId=KROWM000347266.pdf) | 9600
 `m4214` | [LG Monitor Signage M4214C owner’s manual (PDF pages)](https://gscs-b2c.lge.com/downloadFile?fileId=KROWM000266292.pdf) | 9600
@@ -148,7 +157,8 @@ Profile | Source and family | Baud
 - `lk` shares the LW picture, audio and 3D definitions (LK pp.111–116). `ln` shares the controls re-exported from `tv` (LN section pp.5–11), with power off only and a narrower input list. [UJ65 MFL69668902](https://gscs-b2c.lge.com/open/downloadFile?fileId=fW27x1awNaIPdlWwsXYQ) also lists the LK59-style command set in section pp.5–12.
 - `commercial_tv` shares the common OLED controls (LED pp.26–33). [UM7/UM6 installation manual MFL72005101](https://gscs-b2c.lge.com/open/downloadFile?fileId=yiyeOq4jHwZJBJ4arXbgA) pp.67–73 also lists these codes, including internal playback. IR keys are model-specific.
 - `signage_update` shares the webOS 3.2 commands (updated pp.55–80). `uh` shares the LED operations (UH pp.86–115) with separate inputs, language, screen sharing, timer capacity and Quick Start+. Re-exported features remain conditional on model support.
-- IR key tables appear in LC2D p.61, LC7D p.85, LG60 p.128, LH20 p.109, PX p.43, DVR PDF p.140, LB pp.94–95, LK p.109, LW p.145, LN and LK59 section p.2, LED TV pp.22–23, OLED p.26, M4224 PDF p.75, M3204 PDF pp.89–90, M4214 PDF pp.86–87, WV p.63, WS p.53, signage pp.50–51, LED signage pp.57–58, webOS 2.0 pp.30–31, webOS 3.0 pp.34–35 and SM5 PDF pp.56–57.
+- `px10` shares the `pz61` definitions (RU-42PX10 pp.34–38, keys p.40) and narrows the Double Window picture size. The [RU-42PX10C manual](https://archive.org/download/manualsonline-id-6525667d-7d0d-4b40-82e1-da991ebf5cd9/6525667d-7d0d-4b40-82e1-da991ebf5cd9.pdf) prints the same table. The [M3701C-BA manual](https://www.manualsdir.com/manuals/387530/lg-m3701c-ba.html?page=44) (viewer pp.44–60) repeats the `m4210c` section without ISM value 3. The [M4210N manual](https://archive.org/download/manualzilla-id-7238200/7238200.pdf) revision without the Temperature and xb commands uses input 0–1 and aspect 0–1; `m4210n` follows the later revision.
+- IR key tables appear in LC2D p.61, LC7D p.85, LG60 p.128, LH20 p.109, PX p.43, DVR PDF p.140, LB pp.94–95, LK p.109, LW p.145, LN and LK59 section p.2, LED TV pp.22–23, OLED p.26, M4224 PDF p.75, M3204 PDF pp.89–90, M4214 PDF pp.86–87, M4210C viewer p.58, M3202C viewer p.67, MW-71PY10 p.38, U514A p.40, RU-42PZ61 p.43, WV p.63, WS p.53, signage pp.50–51, LED signage pp.57–58, webOS 2.0 pp.30–31, webOS 3.0 pp.34–35 and SM5 PDF pp.56–57.
 
 ### Serial command reference
 
@@ -158,49 +168,50 @@ Code | Operation | Profile and source page
 `b` | Brightness | plasma 48
 `c` | Color | plasma 48
 `d` | Osd | plasma 48
-`dd` | TileMode | m4224 43, m3204 59, m4214 56, wv 74, signage 64, led 71, webos2 45, webos3 50, sm5 69
-`de` | TileX | m4224 43, m3204 59, m4214 56, wv 75
-`df` | TileY | m4224 43, m3204 59, m4214 56, wv 75
-`dg` | TileWidth | m4224 43, m3204 59, m4214 56, wv 75
-`dh` | TileHeight | m4224 43, m3204 59, m4214 56, wv 75
-`di` | TileId | m4224 43, m3204 59, m4214 56, wv 74, signage 65, led 72, webos2 45, webos3 50, sm5 69
-`dj` | NaturalMode | m4224 43, m3204 59, m4214 56, wv 75, signage 65, led 72, webos2 45, webos3 50, sm5 69
+`dd` | TileMode | m4224 43, m3204 59, m4214 56, wv 74, signage 64, led 71, webos2 45, webos3 50, sm5 69, m4210n 51, m4210c 53, m4212c 53
+`de` | TileX | m4224 43, m3204 59, m4214 56, wv 75, m4210n 51
+`df` | TileY | m4224 43, m3204 59, m4214 56, wv 75, m4210n 52
+`dg` | TileWidth | m4224 43, m3204 59, m4214 56, wv 75, m4210n 52, m4210c 54, m4212c 54
+`dh` | TileHeight | m4224 43, m3204 59, m4214 56, wv 75, m4210n 52, m4210c 54, m4212c 54
+`di` | TileId | m4224 43, m3204 59, m4214 56, wv 74, signage 65, led 72, webos2 45, webos3 50, sm5 69, m4210n 53, m4210c 55, m4212c 55
+`dj` | NaturalMode | m4224 43, m3204 59, m4214 56, wv 75, signage 65, led 72, webos2 45, webos3 50, sm5 69, m4212c 55
 `dl` | Elapsed | m4224 60, m3204 76, m4214 73, wv 76, ws 63, signage 63, led 70, webos2 43, webos3 48, sm5 67
-`dn` | Temperature | m4224 43, m3204 59, m4214 56, wv 66, ws 55, signage 62, led 69, webos2 43, webos3 48, sm5 67
+`dn` | Temperature | m4224 43, m3204 59, m4214 56, wv 66, ws 55, signage 62, led 69, webos2 43, webos3 48, sm5 67, m4210n 53, m4210c 56, m4212c 56
 `do` | AutoSwitch | wv 75
 `do` | FanControl | webos3 60
-`dp` | Lamp | m4224 43, m3204 59, m4214 56
-`ds` | PcPower | ws 55
-`dt` | PcControl | ws 55
-`du` | AutoVolume | m4224 43, m3204 59, m4214 56
-`dv` | Speaker | m4224 43, m3204 59, m4214 56, wv 65, ws 55, webos2 47, webos3 53, sm5 71
+`dp` | Lamp | m4224 43, m3204 59, m4214 56, m4210c 56, m4212c 56
+`dr` | Inverter | m4210n 53
+`ds` | PcPower | ws 55, m4210n 54
+`dt` | PcControl | ws 55, m4210n 54
+`du` | AutoVolume | m4224 43, m3204 59, m4214 56, m4212c 57
+`dv` | Speaker | m4224 43, m3204 59, m4214 56, wv 65, ws 55, webos2 47, webos3 53, sm5 71, m4212c 57
 `dw` | FanStatus | m4224 43, m3204 59, m4214 56, wv 76, signage 78, led 83, webos3 60
 `dx` | PictureMode | m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 59, led 67, webos2 38, webos3 43, sm5 62
 `dy` | SoundMode | m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 61, led 68, webos2 40, webos3 44, sm5 64
 `dz` | TileStatus | wv 74, signage 65, led 72, webos2 45, webos3 50, sm5 69
 `e` | PipInput | plasma 49
 `fI` | PowerSavingAlternate | m4224 69, m3204 85, m4214 82
-`fa` | Clock | m4224 43, m3204 59, m4214 56
+`fa` | Clock | m4224 43, m3204 59, m4214 56, m4212c 58
 `fa` | ClockMode | signage 61, led 68, webos2 40, webos3 44, sm5 64
 `fa` | Date | wv 71, ws 65, signage 61, led 68, webos2 40, webos3 44, sm5 64
-`fb` | DaysOn | m4224 63
+`fb` | DaysOn | m4224 63, m4212c 59
 `fb` | OnSchedule | ws 56, webos2 40, webos3 45, sm5 64
-`fb` | ReadDaysOn | m4224 63
-`fc` | DaysOff | m4224 63
+`fb` | ReadDaysOn | m4224 63, m4212c 59
+`fc` | DaysOff | m4224 63, m4212c 59
 `fc` | OffSchedule | ws 56, webos2 40, webos3 45, sm5 64
-`fc` | ReadDaysOff | m4224 63
-`fd` | TimerOn | m4224 43, m3204 59, m4214 56, wv 65, ws 56, led 84, webos2 41, webos3 46, sm5 65
+`fc` | ReadDaysOff | m4224 63, m4212c 59
+`fd` | TimerOn | m4224 43, m3204 59, m4214 56, wv 65, ws 56, led 84, webos2 41, webos3 46, sm5 65, m4212c 60
 `fd` | TimerOn (16 or 21 slots) | uh 110
-`fe` | TimerOff | m4224 43, m3204 59, m4214 56, wv 65, ws 56, led 85, webos2 41, webos3 45, sm5 65
+`fe` | TimerOff | m4224 43, m3204 59, m4214 56, wv 65, ws 56, led 85, webos2 41, webos3 45, sm5 65, m4212c 61
 `fe` | TimerOff (16 or 21 slots) | uh 111
-`ff` | Sleep | m4224 43, m3204 60, m4214 57, wv 65, ws 55
+`ff` | Sleep | m4224 43, m3204 60, m4214 57, wv 65, ws 55, m4212c 62
 `fg` | AutoOff | wv 65, ws 55
-`fg` | AutoSleep | m4224 43, m3204 60, m4214 57
+`fg` | AutoSleep | m4224 43, m3204 60, m4214 57, m4212c 62
 `fg` | NoSignalPowerOff | signage 62, led 69, webos2 42, webos3 47, sm5 66
-`fh` | PowerOnDelay | m4224 43, m3204 60, m4214 57, wv 65, ws 55, signage 65, led 72, webos2 46, webos3 51, sm5 70
-`fi` | Language | m4224 43, m3204 60, m4214 57, wv 73, ws 55, signage 62, led 69, uh 95, webos2 42, webos3 47, sm5 66
-`fj` | Dpm | m4224 43, m3204 60, m4214 57, wv 65, ws 55, signage 65, led 72, webos2 46, webos3 50, sm5 70
-`fk` | Reset | m4224 43, m3204 60, m4214 57, wv 65, ws 55, signage 62, led 69, webos2 43, webos3 48, sm5 67
+`fh` | PowerOnDelay | m4224 43, m3204 60, m4214 57, wv 65, ws 55, signage 65, led 72, webos2 46, webos3 51, sm5 70, m4212c 63
+`fi` | Language | m4224 43, m3204 60, m4214 57, wv 73, ws 55, signage 62, led 69, uh 95, webos2 42, webos3 47, sm5 66, m4212c 63
+`fj` | Dpm | m4224 43, m3204 60, m4214 57, wv 65, ws 55, signage 65, led 72, webos2 46, webos3 50, sm5 70, m4212c 64
+`fk` | Reset | m4224 43, m3204 60, m4214 57, wv 65, ws 55, signage 62, led 69, webos2 43, webos3 48, sm5 67, m4212c 64
 `fl` | PowerSaving | m4224 44, m3204 60, m4214 57
 `fo` | PowerIndicator | m4224 44, m3204 60, m4214 57, webos3 61
 `fo` | StandbyLight | ws 55
@@ -221,67 +232,71 @@ Code | Operation | Profile and source page
 `jm` | RedGain | wv 66, ws 55, signage 63, led 70, webos2 44, webos3 48, sm5 68
 `jn` | GreenGain | wv 66, ws 55, signage 63, led 70, webos2 44, webos3 49, sm5 68
 `jo` | BlueGain | wv 66, ws 55, signage 63, led 70, webos2 44, webos3 49, sm5 68
-`jp` | Ism | px 39, dvr 137, lb 101, lw 152, tv 8, m4224 43, m3204 59, m4214 56, wv 73, ws 55, signage 68, led 75, lc2d 58, lc7d 90, lg60 134, webos2 48, webos3 53, sm5 72
+`jp` | Ism | px 39, dvr 137, lb 101, lw 152, tv 8, m4224 43, m3204 59, m4214 56, wv 73, ws 55, signage 68, led 75, lc2d 58, lc7d 90, lg60 134, webos2 48, webos3 53, sm5 72, m4210c 51, m4212c 51, mw71 36, pm1m 38, pz61 41
 `jp` | Orbiter | early_tv 27
 `jq` | BrightnessControl | signage 59, led 66
 `jq` | EnergySaving | lw 152, tv 9, oled 33, wv 68, ws 55, lh20 114, webos2 38, webos3 42, sm5 62
-`jq` | LowPower | px 40, dvr 137, lb 101, lc2d 58, lc7d 90
+`jq` | LowPower | px 40, dvr 137, lb 101, lc2d 58, lc7d 90, mw71 36, pm1m 38, pz61 41
 `jq` | PowerSaving | lg60 134
 `jq` | WhiteWash | early_tv 27
-`jr` | OrbiterTime | px 40, dvr 137, lb 101, lc2d 58
-`js` | OrbiterPixels | px 40, dvr 137, lb 101, lc2d 58
-`jt` | PictureSize | px 40
-`ju` | AutoConfigure | px 40, lb 101, lw 152, tv 12, oled 33, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 69, lg60 134, lh20 114, webos2 48, webos3 54, sm5 72
+`jr` | OrbiterTime | px 40, dvr 137, lb 101, lc2d 58, pm1m 38, pz61 41
+`js` | OrbiterPixels | px 40, dvr 137, lb 101, lc2d 58, pm1m 38, pz61 41
+`jt` | PictureSize | px 40, mw71 36, pz61 41, px10 38
+`ju` | AutoConfigure | px 40, lb 101, lw 152, tv 12, oled 33, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 69, lg60 134, lh20 114, webos2 48, webos3 54, sm5 72, m4210n 49, m4210c 52, m4212c 52, mw71 36, pm1m 38, pz61 41
 `jv` | Equalizer | tv 8, oled 33
+`jw` | RedGain | m4210n 50
 `jx` | Read/change Set ID | led 86
+`jy` | GreenGain | m4210n 50
+`jz` | BlueGain | m4210n 50
 `k` | Contrast | plasma 47
-`k$` | Blue | early_tv 27, px 39, dvr 137
+`k$` | Blue | early_tv 27, px 39, dvr 137, pm1m 37, pz61 40
 `k$` | BlueMax3C | lb 100
 `k$` | BlueMax50 | lb 100
-`ka` | Power | early_tv 24, px 37, dvr 135, lb 99, lw 150, tv 7, oled 30, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 59, led 66, lc2d 56, lc7d 89, lg60 132, lh20 113, webos2 38, webos3 42, sm5 62
+`ka` | Power | early_tv 24, px 37, dvr 135, lb 99, lw 150, tv 7, oled 30, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 59, led 66, lc2d 56, lc7d 89, lg60 132, lh20 113, webos2 38, webos3 42, sm5 62, m4210n 44, m4210c 44, m4212c 44, mw71 33, pm1m 35, pz61 38
 `ka` | PowerOff | ln 7
 `ka` | PowerOnStatus | ln 7
-`kb` | Input | early_tv 24, px 37, dvr 135, m4224 43, m4214 56, lc2d 56, lc7d 89
-`kc` | Aspect | early_tv 25, px 37, dvr 135, lb 99, lk 113, lw 150, tv 7, oled 30, m4224 43, m3204 59, m4214 56, wv 68, ws 58, signage 59, led 66, lc2d 56, lc7d 89, lg60 132, lh20 113, webos2 38, webos3 42, sm5 62
-`kd` | ScreenMute | early_tv 25, px 37, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, ws 55, lc2d 56, lc7d 89, lg60 132, lh20 113
+`kb` | Input | early_tv 24, px 37, dvr 135, m4224 43, m4214 56, lc2d 56, lc7d 89, m4210n 44, m4210c 44, m4212c 44, mw71 33, pm1m 35, pz61 38
+`kc` | Aspect | early_tv 25, px 37, dvr 135, lb 99, lk 113, lw 150, tv 7, oled 30, m4224 43, m3204 59, m4214 56, wv 68, ws 58, signage 59, led 66, lc2d 56, lc7d 89, lg60 132, lh20 113, webos2 38, webos3 42, sm5 62, m4210n 45, m4210c 45, m4212c 45, mw71 33, pm1m 35, pz61 38
+`kd` | ScreenMute | early_tv 25, px 37, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, ws 55, lc2d 56, lc7d 89, lg60 132, lh20 113, m4210n 45, m4210c 45, m4212c 45, mw71 33, pm1m 35, pz61 38
 `kd` | ScreenOff | signage 64, led 71, webos2 45, webos3 50, sm5 69
-`ke` | AudioEnabled | early_tv 25, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 61, led 68, lc7d 89, lg60 132, lh20 113, webos2 40, webos3 44, sm5 64
-`ke` | AudioMute | px 37, dvr 135, lc2d 56
-`kf` | Volume | early_tv 25, px 37, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 61, led 68, lc2d 56, lc7d 89, lg60 132, lh20 113, webos2 40, webos3 44, sm5 64
-`kg` | Contrast | early_tv 25, px 37, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67, lc2d 56, lc7d 89, lg60 132, lh20 113, webos2 39, webos3 43, sm5 62
-`kh` | Brightness | early_tv 25, px 37, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67, lc2d 56, lc7d 89, lg60 132, lh20 113, webos2 39, webos3 43, sm5 63
-`ki` | Color | early_tv 25, px 38, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67, lc2d 57, lc7d 89, lg60 133, lh20 113, webos2 39, webos3 43, sm5 63
-`kj` | Tint | early_tv 25, px 38, dvr 136, lb 99, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67, lc2d 57, lc7d 90, lg60 133, lh20 113, webos2 39, webos3 43, sm5 63
-`kk` | Sharpness | early_tv 25, px 38, dvr 136, lb 100, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67, lc2d 57, lc7d 90, lg60 133, lh20 114, webos2 39, webos3 43, sm5 63
-`kl` | Osd | early_tv 25, px 38, dvr 136, lb 100, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 73, led 79, lc2d 57, lc7d 90, lg60 133, lh20 114, webos2 53, webos3 61
+`ke` | AudioEnabled | early_tv 25, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 61, led 68, lc7d 89, lg60 132, lh20 113, webos2 40, webos3 44, sm5 64, m4210n 46, m4210c 46, m4212c 46, mw71 33, pz61 38
+`ke` | AudioMute | px 37, dvr 135, lc2d 56, pm1m 35
+`kf` | Volume | early_tv 25, px 37, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 61, led 68, lc2d 56, lc7d 89, lg60 132, lh20 113, webos2 40, webos3 44, sm5 64, m4210n 46, m4210c 46, m4212c 46, mw71 33, pm1m 35, pz61 38
+`kg` | Contrast | early_tv 25, px 37, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67, lc2d 56, lc7d 89, lg60 132, lh20 113, webos2 39, webos3 43, sm5 62, m4210n 47, m4210c 47, m4212c 47, mw71 34, pm1m 36, pz61 38
+`kh` | Brightness | early_tv 25, px 37, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67, lc2d 56, lc7d 89, lg60 132, lh20 113, webos2 39, webos3 43, sm5 63, m4210n 47, m4210c 47, m4212c 47, mw71 34, pm1m 36, pz61 38
+`ki` | Color | early_tv 25, px 38, dvr 135, lb 99, lw 150, tv 7, oled 31, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67, lc2d 57, lc7d 89, lg60 133, lh20 113, webos2 39, webos3 43, sm5 63, m4210c 48, m4212c 48, mw71 34, pm1m 36, pz61 39
+`kj` | Tint | early_tv 25, px 38, dvr 136, lb 99, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67, lc2d 57, lc7d 90, lg60 133, lh20 113, webos2 39, webos3 43, sm5 63, m4210c 48, m4212c 48, mw71 34, pm1m 36, pz61 39
+`kk` | Sharpness | early_tv 25, px 38, dvr 136, lb 100, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 60, led 67, lc2d 57, lc7d 90, lg60 133, lh20 114, webos2 39, webos3 43, sm5 63, m4210c 49, m4212c 49, mw71 34, pm1m 36, pz61 39
+`kl` | Osd | early_tv 25, px 38, dvr 136, lb 100, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 73, led 79, lc2d 57, lc7d 90, lg60 133, lh20 114, webos2 53, webos3 61, m4210n 48, m4210c 49, m4212c 49, mw71 34, pm1m 36, pz61 39
 `km` | KeyLock | ws 55, signage 65, led 72, webos2 46, webos3 51, sm5 70
-`km` | RemoteLock | early_tv 25, px 38, dvr 136, lb 100, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, lc2d 57, lc7d 90, lg60 133, lh20 114
-`kn` | Pip | early_tv 26, px 38, dvr 136, lb 100
+`km` | RemoteLock | early_tv 25, px 38, dvr 136, lb 100, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, lc2d 57, lc7d 90, lg60 133, lh20 114, m4210n 48, m4210c 49, m4212c 49, mw71 34, pm1m 36, pz61 39
+`kn` | Pip | early_tv 26, px 38, dvr 136, lb 100, mw71 35, pz61 39
 `kp` | PipSound | early_tv 26
-`kq` | PipPosition | early_tv 26, px 38, dvr 136, lb 100
-`kr` | Treble | early_tv 26, px 38, dvr 136, lw 151, tv 8, wv 65, lc2d 57, lc7d 90, lg60 133, lh20 114
-`ks` | Bass | early_tv 26, px 38, dvr 136, lw 151, tv 8, wv 65, lc2d 57, lc7d 90, lg60 133, lh20 114
-`kt` | Balance | early_tv 26, px 39, dvr 136, lb 100, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 61, led 68, lc2d 57, lc7d 90, lg60 133, lh20 114, webos2 39, webos3 44, sm5 63
-`ku` | ColorTemperature | early_tv 27, px 39, dvr 136, lb 100, m4224 43, m3204 59, m4214 56, lc2d 57, lc7d 90, lg60 133, lh20 114
-`kv` | Red | early_tv 27, px 39, dvr 137
+`kp` | SplitZoom | mw71 35, pm1m 36, pz61 39
+`kq` | PipPosition | early_tv 26, px 38, dvr 136, lb 100, mw71 35, pz61 39
+`kr` | Treble | early_tv 26, px 38, dvr 136, lw 151, tv 8, wv 65, lc2d 57, lc7d 90, lg60 133, lh20 114, mw71 35, pm1m 37, pz61 39
+`ks` | Bass | early_tv 26, px 38, dvr 136, lw 151, tv 8, wv 65, lc2d 57, lc7d 90, lg60 133, lh20 114, mw71 35, pm1m 37, pz61 40
+`kt` | Balance | early_tv 26, px 39, dvr 136, lb 100, lw 151, tv 8, oled 32, m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 61, led 68, lc2d 57, lc7d 90, lg60 133, lh20 114, webos2 39, webos3 44, sm5 63, m4210n 48, m4210c 50, m4212c 50, mw71 35, pm1m 37, pz61 40
+`ku` | ColorTemperature | early_tv 27, px 39, dvr 136, lb 100, m4224 43, m3204 59, m4214 56, lc2d 57, lc7d 90, lg60 133, lh20 114, m4210n 49, m4210c 50, m4212c 50, mw71 35, pm1m 37, pz61 40
+`kv` | Red | early_tv 27, px 39, dvr 137, pm1m 37, pz61 40
 `kv` | RedMax3C | lb 100
 `kv` | RedMax50 | lb 100
-`kw` | Green | early_tv 27, px 39, dvr 137
+`kw` | Green | early_tv 27, px 39, dvr 137, pm1m 37, pz61 40
 `kw` | GreenMax3C | lb 100
 `kw` | GreenMax50 | lb 100
 `kx` | Freeze | signage 73, led 79, webos2 53, webos3 59
-`ky` | PipInput | early_tv 27, px 39, dvr 137
-`kz` | Abnormal | early_tv 27, px 39, lb 101, m4224 43, m3204 59, m4214 56, ws 55
+`ky` | PipInput | early_tv 27, px 39, dvr 137, mw71 36, pz61 40
+`kz` | Abnormal | early_tv 27, px 39, lb 101, m4224 43, m3204 59, m4214 56, ws 55, m4210c 51, m4212c 51, mw71 36, pm1m 38, pz61 40
 `m` | PictureVisible | plasma 47
 `ma` | AnalogTune | lk 115
-`ma` | Channel | px 40
+`ma` | Channel | px 40, pz61 41
 `ma` | DigitalTune | lk 115
 `ma` | NordicIrishTune | lk 115
 `ma` | Programme | lb 101
 `ma` | Tune | lw 152, tv 9, oled 34, dvr 137–138
 `ma` | TuneMajorMinor | tv 10
-`mb` | ChannelAdd | px 40, dvr 138, lw 153, tv 10, oled 34, lc2d 59, lc7d 91, lg60 135, lh20 115
-`mc` | Key | px 41, dvr 138, lb 102, lk 115, lw 153, ln 10, tv 10, commercial_tv 31, oled 34, m4224 43, m3204 59, m4214 56, wv 76, ws 61, signage 62, led 69, lc2d 59, lc7d 91, lg60 135, lh20 115, webos2 43, webos3 48, sm5 67
+`mb` | ChannelAdd | px 40, dvr 138, lw 153, tv 10, oled 34, lc2d 59, lc7d 91, lg60 135, lh20 115, pz61 41
+`mc` | Key | px 41, dvr 138, lb 102, lk 115, lw 153, ln 10, tv 10, commercial_tv 31, oled 34, m4224 43, m3204 59, m4214 56, wv 76, ws 61, signage 62, led 69, lc2d 59, lc7d 91, lg60 135, lh20 115, webos2 43, webos3 48, sm5 67, m4210c 52, m4212c 52, mw71 36, pm1m 38, pz61 41
 `md` | BlockAtsc | oled 35
 `md` | BlockDvb | oled 36
 `mg` | Backlight | lw 153, tv 10, oled 34, ws 55, signage 64, led 71, lc7d 91, lg60 135, lh20 115, webos2 45, webos3 49, sm5 69
@@ -308,8 +323,8 @@ Code | Operation | Profile and source page
 `sn 0E` | QuickStart | uh 115
 `sn 16` | TimeSync | signage 70, led 77, webos2 50, webos3 56, sm5 74
 `sn 1A` | HolidayMode | webos3 59
-`sn 1B` | HolidaySchedule | webos3 60
 `sn 1B` | Holiday read and delete (`holiday_at`, `holiday_list` keep the raw reply) | webos3 60
+`sn 1B` | HolidaySchedule | webos3 60
 `sn 52` | ApplyAll | signage 78, led 84
 `sn 76` | Multichannel | signage_update 80, led 85
 `sn 80` | IP mode | signage 69, led 76, webos2 48, webos3 54, sm5 72
@@ -394,7 +409,7 @@ Code | Operation | Profile and source page
 `v` | Volume | plasma 47
 `w` | AudioEnabled | plasma 47
 `x` | PipPosition | plasma 49
-`xb` | ExternalInput | px 41, dvr 138, m4224 44, m3204 60, m4214 57, lc2d 59, lc7d 91
+`xb` | ExternalInput | px 41, dvr 138, m4224 44, m3204 60, m4214 57, lc2d 59, lc7d 91, m4210n 54, m4212c 65
 `xb` | Input | lb 102, lk 116, lw 153, ln 10, tv 11, oled 35, wv 68, ws 68, signage 59, signage_update 60, led 66, uh 92, lg60 132, lh20 113, webos2 38, webos3 42, sm5 62
 `xc` | MultiScreen | signage 72, led 78, webos2 52, webos3 58
 `xd` | PaneAspect | signage 72, led 79, webos2 52, webos3 58
