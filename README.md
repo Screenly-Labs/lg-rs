@@ -630,7 +630,47 @@ Command | Operation | us770 | ln766 | lt | ut | un | ur
 `xb` | Input | 118 | 141 | 34 | 35 | 33 | 34
 `xu` | ColorTemperature | 116 | 140 | 30 | 32 | 30 | 32
 
-The UR guide shows a five-byte md reply for a seven-byte request, while UN shows all seven. UR lists only 00–04 in the detailed energy-saving table. Installer key layouts and input availability vary. LT and UT combine the two printed key tables. No equivalence is asserted for setup guides 206-4323, 206-4339, 206-4317, 206-4340, 206-4346, 206-4376, 206-4333, 206-4394 or 206-4278.
+The UR guide shows a five-byte md reply for a seven-byte request, while UN shows all seven. UR lists only 00–04 in the detailed energy-saving table. Installer key layouts and input availability vary. LT and UT combine the two printed key tables. The setup guides below describe separate TLT or TLM interfaces. Use their own installer tables and key codes.
+
+### Additional commercial setup guides
+
+All use 9600 baud. The table gives printed page numbers. LT560H, LT570H, UV770H and UU770H use the smaller key and cable-band sets. UR770H adds channel blocking. UN560H permits 4-way zoom (05) and both serial and LAN TLT depending on menu item 030 (pp.43,91). Its ID limit is 1000. The other six stop at 99. For one-part cable 66 the earlier guides omit it from the physical-channel footnote but the selector description says to omit the physical number. Use zero.
+
+Profile | LG guide | Pages
+---|---|---
+`lt_tlt` | [LG LT570H Commercial Mode Setup Guide 206-4340](https://www.lg.com/us/business/download/resources/CT00001837/206-4340_LT570H_Comm_Mode_Setup_Rev_A%5B20190801_064447%5D.pdf) | 76–82
+`lt_tlt` | [LG LT560H Commercial Mode Setup Guide 206-4339](https://www.lg.com/us/business/download/resources/CT00001837/206-4339_LT560H_Comm_Mode_Setup_Rev_B%5B20200818_004253%5D.pdf) | 70–76
+`lt_tlt` | [LG UV770H Commercial Mode Setup Guide 206-4323](https://www.lg.com/us/business/download/resources/BT00001837/206-4323_UV770H_Comm_Mode_Setup_Rev_D.pdf) | 92–98
+`lt_tlt` | [LG UU770H Commercial Mode Setup Guide 206-4333](https://cdn.cs.1worldsync.com/6d/c4/6dc4eb77-0ba5-4503-816c-fbe97170e484.pdf) | 102–108
+`ur770` | [LG UR770H Commercial Mode Setup Guide 206-4376](https://www.lg.com/us/business/download/resources/CT00001837/206-4376_UR770H_Comm_Mode_Setup_Rev_A%5B20210825_033706%5D.pdf) | 111–118
+`un560_tlt` | [LG UN560H Commercial Mode Setup Guide 206-4402](https://media.us.lg.com/m/31ef13976f7c206e/original/206-4402_UN560H_Comm_Mode_Setup_Rev_B.pdf) | 91–98
+`ut770_tlt` | [LG UT770H Commercial Mode Setup Guide 206-4346](https://www.fullcompass.com/common/files/61736-55UT770HSetupGuide.pdf) | 109–116
+
+Code | LT570H | LT560H | UV770H | UU770H | UR770H | UN560H | UT770H
+---|---|---|---|---|---|--- | ---
+`ka` | 78 | 72 | 94 | 104 | 113 | 93 | 112
+`kc` | 78 | 72 | 94 | 105 | 113 | 93 | 112
+`kd` | 78 | 72 | 94 | 105 | 113 | 93 | 112
+`ke` | 78 | 72 | 94 | 105 | 114 | 94 | 112
+`kf` | 79 | 73 | 94 | 105 | 114 | 94 | 112
+`kg` | 79 | 73 | 94 | 105 | 114 | 94 | 112
+`kh` | 79 | 73 | 95 | 105 | 114 | 94 | 113
+`ki` | 79 | 73 | 95 | 105 | 114 | 94 | 113
+`kj` | 79 | 73 | 95 | 105 | 114 | 94 | 113
+`kk` | 79 | 73 | 95 | 106 | 114 | 94 | 113
+`kl` | 79 | 73 | 95 | 106 | 114 | 94 | 113
+`km` | 79 | 73 | 95 | 106 | 114 | 94 | 113
+`kt` | 79 | 73 | 95 | 106 | 115 | 95 | 113
+`xu` | 80 | 74 | 95 | 106 | 115 | 95 | 113
+`jv` | 80 | 74 | 96 | 106 | 115 | 95 | 113
+`ma` | 80 | 74 | 96 | 106 | 115 | 95 | 114
+`mb` | 81 | 75 | 97 | 107 | 116 | 96 | 114
+`mc` | 82 | 76 | 98 | 108 | 118 | 98 | 116
+`mg` | 81 | 75 | 97 | 107 | 116 | 96 | 115
+`xb` | 81 | 75 | 97 | 107 | 116 | 96 | 115
+`md` | — | — | — | — | 116 | 96 | —
+
+The [LV570H setup guide 206-4317](https://gscs-b2c.lge.com/open/downloadFile?fileId=hcL6Y5lymW1xarG126gcg) discusses TV-LINK CFG on p.58. No TLT table was located there. No complete command tables were verified for setup guides 206-4394 or 206-4278.
 
 ## Additional network coverage
 
