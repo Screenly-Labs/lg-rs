@@ -193,6 +193,23 @@ macro_rules! shared {
             ),
             dns
         );
+        // LG Digital Signage 3.2 p.69 and 4.0 LED p.76, Network Settings
+        // examples 2 and 4 combined in sn 82 FF field order. Separators unspecified.
+        for reply in [
+            "n 01 OK82010177223241255255254000010177222001156147035018x",
+            "n 01 OK82010177223241 255255254000 010177222001 156147035018x",
+        ] {
+            let settings = vector($profile::wired_network(), "sn 01 82 FF", reply);
+            assert_eq!(settings.dns, dns);
+            assert_eq!(
+                IpMode::Manual {
+                    address: settings.address,
+                    mask: settings.mask,
+                    gateway: settings.gateway
+                },
+                mode
+            );
+        }
         assert_eq!(
             vector(
                 $profile::current_network(),

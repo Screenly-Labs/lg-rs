@@ -174,3 +174,8 @@ impl MultiScreen {
         Ok(v)
     }
 }
+
+#[doc=concat!("Current IP, mask, gateway and DNS (sn 82 FF). ",source!(),", Network Settings. Accepts packed or space-separated 12-digit fields. LG leaves the separator unspecified. Use current_network for other layouts.")]
+pub fn wired_network()->Request<WiredNetwork>{
+ Request::new("sn 82","FF".into(),WiredNetwork::parse,false,MAX_ID)
+}

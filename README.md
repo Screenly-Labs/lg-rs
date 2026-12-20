@@ -295,7 +295,7 @@ Code | Operation | Profile and source page
 `sn 80` | IP mode | signage 69, led 76
 `sn 81` | DNS | signage 69, led 76
 `sn 82` | ApplyNetwork | signage 69, led 76
-`sn 82` | Current network | signage 69, led 76
+`sn 82` | Current network, raw or typed via `wired_network()` (12 decimal digits each for IP, mask, gateway and DNS, packed or spaced as parser options) | signage 69, led 76
 `sn 84` | LanChain | signage 71, led 77
 `sn 85` | ContentRotation | signage 71, led 77
 `sn 87` | ScanInversion | signage 71, led 87
