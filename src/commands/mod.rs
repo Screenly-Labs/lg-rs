@@ -22,11 +22,18 @@ fn pack(data: &[u8], sep: &str) -> String {
         .collect::<Vec<_>>()
         .join(sep)
 }
+/// Default for profiles that define their framing by hand. `framing!`
+/// shadows it per profile.
+#[allow(dead_code)]
+const COMMAND_ECHO: bool = false;
 macro_rules! framing {
-    ($baud:literal,$ng:literal,$omit:pat,$zero:pat) => {
+    ($baud:literal,$ng:literal,$omit:pat,$zero:pat $(, echo = $echo:literal)?) => {
         /// Baud rate from this model’s communication parameters.
         pub const BAUD: u32 = $baud;
         const UNSUPPORTED: bool = $ng;
+        /// The manual states that the display echoes each command before the ACK.
+        #[allow(dead_code)]
+        const COMMAND_ECHO: bool = false $(|| $echo)?;
         fn omit_address(op: &str) -> bool {
             matches!(op, $omit)
         }
@@ -45,14 +52,14 @@ macro_rules! writer {
             if Self::CODE.len() == 1 {
                 data = format!("{:X}", byte(&data)?);
             }
-            Ok(
-                Request::new(Self::CODE, data, Self::parse, true, MAX_ID).profile(
+            Ok(Request::new(Self::CODE, data, Self::parse, true, MAX_ID)
+                .profile(
                     BAUD,
                     UNSUPPORTED,
                     omit_address(Self::CODE),
                     fixed_address(Self::CODE),
-                ),
-            )
+                )
+                .command_echo(COMMAND_ECHO))
         }
     };
 }
@@ -61,12 +68,14 @@ macro_rules! reader {
     ($mode:ident,$query:literal) => {
         /// Prepare a status query. Availability depends on the display and input.
         pub fn read() -> Request<Self> {
-            Request::new(Self::CODE, $query.into(), Self::parse, false, MAX_ID).profile(
-                BAUD,
-                UNSUPPORTED,
-                omit_address(Self::CODE),
-                fixed_address(Self::CODE),
-            )
+            Request::new(Self::CODE, $query.into(), Self::parse, false, MAX_ID)
+                .profile(
+                    BAUD,
+                    UNSUPPORTED,
+                    omit_address(Self::CODE),
+                    fixed_address(Self::CODE),
+                )
+                .command_echo(COMMAND_ECHO)
         }
     };
 }
@@ -162,7 +171,11 @@ macro_rules! check_read {
 pub mod dvr;
 pub mod early_tv;
 pub mod lb;
+pub mod lc2d;
+pub mod lc7d;
 pub mod led;
+pub mod lg60;
+pub mod lh20;
 pub mod oled;
 pub mod plasma;
 pub mod px;

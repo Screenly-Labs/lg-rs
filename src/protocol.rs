@@ -15,6 +15,7 @@ pub struct Request<R> {
     unsupported_code: bool,
     omit_address: bool,
     fixed_address: bool,
+    command_echo: bool,
 }
 impl<R> Request<R> {
     pub(crate) fn new(
@@ -35,6 +36,7 @@ impl<R> Request<R> {
             unsupported_code: false,
             omit_address: false,
             fixed_address: false,
+            command_echo: false,
         }
     }
     pub(crate) fn profile(
@@ -49,6 +51,22 @@ impl<R> Request<R> {
         self.omit_address = omit_address;
         self.fixed_address = fixed_address;
         self
+    }
+    /// Accept the command echo and CR LF separators that some 2007–2009
+    /// US TV manuals document before and after the acknowledgement.
+    pub(crate) fn command_echo(mut self, on: bool) -> Self {
+        self.command_echo = on;
+        self
+    }
+    /// Whether the selected profile documents a command echo before the ACK.
+    pub fn echoes_command(&self) -> bool {
+        self.command_echo
+    }
+    /// The documented echo of this request, without the carriage return.
+    fn echo_text(&self, id: u16) -> Result<String> {
+        let mut packet = self.encode(id)?;
+        packet.pop();
+        String::from_utf8(packet).map_err(|_| Error::InvalidReply)
     }
     fn legacy(&self) -> bool {
         self.code.len() == 1
@@ -85,10 +103,25 @@ impl<R> Request<R> {
         if !frame.is_ascii() {
             return Err(Bad);
         }
-        let frame = std::str::from_utf8(frame)
+        let mut frame = std::str::from_utf8(frame)
             .map_err(|_| Bad)?
             .strip_suffix('x')
             .ok_or(Bad)?;
+        if self.command_echo {
+            // Echo, CR and LF precede the ACK. A CR LF left after the
+            // previous ACK may also arrive first. Data can be lowercase.
+            let echo = self.echo_text(id)?;
+            frame = frame.trim_start_matches(['\r', '\n']);
+            if frame
+                .get(..echo.len())
+                .is_some_and(|head| head.eq_ignore_ascii_case(&echo))
+            {
+                frame = frame[echo.len()..].trim_start_matches(['\r', '\n']);
+            }
+            // The worked example prints a space after OK/NG and before x.
+            frame = frame.strip_suffix(' ').unwrap_or(frame);
+        }
+        let spaced;
         let mut body = if self.legacy() {
             let ack = frame.strip_prefix(&format!("{id}:")).ok_or(Bad)?;
             if ack == "NG" {
@@ -109,6 +142,17 @@ impl<R> Request<R> {
             {
                 return Err(Bad);
             }
+            let ack = if self.command_echo
+                && let Some(rest) = ack
+                    .strip_prefix("OK ")
+                    .map(|r| ("OK", r))
+                    .or_else(|| ack.strip_prefix("NG ").map(|r| ("NG", r)))
+            {
+                spaced = format!("{}{}", rest.0, rest.1);
+                spaced.as_str()
+            } else {
+                ack
+            };
             if let Some(reason) = ack.strip_prefix("NG") {
                 if reason.is_empty() {
                     return Err(Error::NegativeAck);
@@ -171,12 +215,27 @@ impl<T: Transport> Monitor<T> {
         let packet = request.encode(self.id)?;
         self.transport.write_all(&packet)?;
         self.transport.flush()?;
+        let echo = if request.command_echo {
+            request.echo_text(self.id)?.into_bytes()
+        } else {
+            Vec::new()
+        };
         let mut frame = Vec::new();
         for _ in 0..request.limit {
             let mut b = [0];
             self.transport.read_exact(&mut b)?;
+            if request.command_echo && frame.is_empty() && matches!(b[0], b'\r' | b'\n') {
+                continue;
+            }
             frame.push(b[0]);
-            if b[0] == b'x' && frame.len() > 1 && !(request.legacy() && frame.ends_with(b":OKx")) {
+            // An x inside the echoed command (for example xb) is not a terminator.
+            let in_echo =
+                frame.len() <= echo.len() && frame.eq_ignore_ascii_case(&echo[..frame.len()]);
+            if b[0] == b'x'
+                && frame.len() > 1
+                && !in_echo
+                && !(request.legacy() && frame.ends_with(b":OKx"))
+            {
                 return request.decode(self.id, &frame);
             }
         }
