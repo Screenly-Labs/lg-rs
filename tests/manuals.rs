@@ -746,6 +746,33 @@ fn webos_owner_frames() {
         vector(webos3::FanSpeed::read(), "sv 01 09 FF", "v 01 OK092008x").value(),
         8200
     );
+    // webOS 3.0 p.46: fu 01 90 adds HDMI1, acknowledged in PC format as A0.
+    assert_eq!(
+        vector(
+            webos3::timer_input_dtv(0x90).unwrap(),
+            "fu 01 90",
+            "u 01 OKA0x"
+        )
+        .value,
+        0xA0
+    );
+    assert!(webos3::timer_input_dtv(0x70).is_err());
+    let mut display = Monitor::new(
+        Stream {
+            rx: b"u 01 OK90x",
+            ..Default::default()
+        },
+        1,
+    )
+    .unwrap();
+    assert!(
+        display
+            .execute(webos3::timer_input_dtv(0x90).unwrap())
+            .is_err()
+    );
+    // Illustrative reply; 49XF3C/55XF3C/55XS2C p.34 orders the dn bytes top, bottom, main.
+    let t = vector(se3::Temperatures::read(), "dn 01 FF", "n 01 OK283032x");
+    assert_eq!((t.top, t.bottom, t.main), (0x28, 0x30, 0x32));
     // Inputs differ per guide: HDMI3/DVI-D 96 in 2.0, OPS 98 in 3.0, neither in SM5.
     assert!(webos2::Input { value: 0x98 }.write().is_err());
     assert!(webos3::Input { value: 0x96 }.write().is_err());

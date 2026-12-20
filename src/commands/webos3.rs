@@ -135,6 +135,38 @@ impl Freeze {
     /// Screen Video Freeze, p.59: data 01 turns the freeze function off.
     pub const OFF: Self = Self { value: 1 };
 }
+/// Add an On Timer Input schedule with a DTV-format code (`fu`, p.46). The
+/// guide accepts DTV or PC codes but acknowledges in PC format (“both 0x90
+/// and 0xA0 can be input, while 0xA0 is printed”). The DTV/PC pairs follow
+/// Select Input (p.42): 90/A0, 91/A1, 92/A2, 95/A5 and 98/A8. The reply must
+/// carry the paired PC code.
+pub fn timer_input_dtv(code: u8) -> Result<Request<TimerInput>> {
+    fn pc(s: &str, wanted: u8) -> Result<TimerInput> {
+        TimerInput::parse(s).and_then(|v| {
+            if v.value == wanted {
+                Ok(v)
+            } else {
+                Err(Error::InvalidReply)
+            }
+        })
+    }
+    let decode: fn(&str) -> Result<TimerInput> = match code {
+        0x90 => |s| pc(s, 0xA0),
+        0x91 => |s| pc(s, 0xA1),
+        0x92 => |s| pc(s, 0xA2),
+        0x95 => |s| pc(s, 0xA5),
+        0x98 => |s| pc(s, 0xA8),
+        _ => return Err(Error::InvalidField("DTV timer input")),
+    };
+    Ok(
+        Request::new("fu", format!("{code:02X}"), decode, false, MAX_ID).profile(
+            BAUD,
+            UNSUPPORTED,
+            omit_address("fu"),
+            fixed_address("fu"),
+        ),
+    )
+}
 #[doc=concat!("Read one holiday entry (sn 1B). ",source!(),", Holiday Schedule p.60. The acknowledgement layout for reads is not specified, so the ASCII body is preserved.")]
 pub fn holiday_at(slot: Slot) -> Result<Request<String>> {
     Ok(Request::new(
