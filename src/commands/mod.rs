@@ -186,6 +186,7 @@ pub mod mw71;
 pub mod oled;
 pub mod plasma;
 pub mod pm1m;
+pub mod pw1000;
 pub mod px;
 pub mod px10;
 pub mod pz61;

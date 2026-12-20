@@ -1035,7 +1035,8 @@ fn coverage_includes_every_record() {
         an110,
         dx630,
         bf60,
-        au810
+        au810,
+        pw1000
     );
 }
 
@@ -1276,4 +1277,27 @@ fn projectors() {
     assert_eq!(au810::Equalizer::new(5, 20).unwrap().value, 0x94);
     assert!(au810::ColorTemperature { value: 3 }.write().is_err());
     assert!(au810::Aspect { value: 3 }.write().is_err());
+    // PW1500G/PW1000G p.120: 3D on, frame sequential, left to right.
+    assert_eq!(
+        pw1000::ThreeD {
+            mode: 0,
+            layout: 3,
+            order: 1
+        }
+        .write()
+        .unwrap()
+        .encode(1)
+        .unwrap(),
+        b"xt 01 00 03 01\r"
+    );
+    assert!(
+        pw1000::ThreeD {
+            mode: 0,
+            layout: 2,
+            order: 0
+        }
+        .write()
+        .is_err()
+    );
+    assert!(pw1000::ColorTemperature { value: 3 }.write().is_err());
 }
