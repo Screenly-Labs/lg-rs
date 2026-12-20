@@ -172,6 +172,7 @@ pub mod an110;
 pub mod au810;
 pub mod bf60;
 pub mod bg630;
+pub mod bs254;
 pub mod bx220;
 pub mod bx286;
 pub mod bx327;
