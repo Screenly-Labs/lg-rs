@@ -1001,7 +1001,8 @@ fn coverage_includes_every_record() {
         px10,
         ls75,
         se3,
-        lv35
+        lv35,
+        bu50rg
     );
 }
 
@@ -1116,4 +1117,70 @@ fn older_monitor_signage() {
         9
     );
     assert!(vl10::Power { value: 9 }.write().is_err());
+}
+
+#[test]
+fn probeam_projector() {
+    // BU50RG PDF p.134 example 3: Monday to Saturday, 02:03.
+    let entry = bu50rg::TimerOn {
+        repeat: 4,
+        hour: 2,
+        minute: 3,
+    };
+    vector(entry.write().unwrap(), "fd 01 04 02 03", "d 01 OK040203x");
+    // BU50RG PDF p.127 examples 1 and 2: read the DST start and end.
+    assert_eq!(
+        vector(
+            bu50rg::DaylightStart::read(),
+            "sd 01 01 FF FF FF FF",
+            "d 01 OK0103020017x"
+        )
+        .month,
+        3
+    );
+    vector(
+        bu50rg::DaylightEnd::read(),
+        "sd 01 02 FF FF FF FF",
+        "d 01 OK020B010002x",
+    );
+    // BU50RG PDF p.128 examples 1, 3 and 5.
+    vector(
+        bu50rg::stage_ip(IpMode::Auto),
+        "sn 01 80 00",
+        "n 01 OK8000x",
+    );
+    vector(bu50rg::staged_ip(), "sn 01 80 FF", "n 01 OK8000x");
+    vector(
+        bu50rg::ApplyNetwork { target: 0x80 }.write().unwrap(),
+        "sn 01 82 80",
+        "n 01 OK8280x",
+    );
+    // BU50RG PDF p.129: the xc ACK places a space after OK.
+    vector(
+        bu50rg::MultiScreen {
+            layout: 0x22,
+            main: 0x90,
+            sub1: 0xC0,
+            sub2: 0x91,
+            sub3: 0x92,
+        }
+        .write()
+        .unwrap(),
+        "xc 01 22 90 C0 91 92",
+        "c 01 OK 2290C09192x",
+    );
+    // BU50RG PDF p.120: Set IDs reach 3E8.
+    let mut display = Monitor::addressed(
+        Stream {
+            rx: b"a 3E8 OK01x",
+            ..Default::default()
+        },
+        1000,
+    )
+    .unwrap();
+    assert_eq!(
+        display.execute(bu50rg::Power::ON.write().unwrap()).unwrap(),
+        bu50rg::Power::ON
+    );
+    assert_eq!(display.into_inner().tx, b"ka 3E8 01\r");
 }
