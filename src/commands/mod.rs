@@ -236,6 +236,7 @@ pub mod m4210n;
 pub mod m4212c;
 pub mod m4214;
 pub mod m4224;
+pub mod rlja20;
 pub mod se3;
 pub mod signage_update;
 pub mod sm5;
