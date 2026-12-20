@@ -168,7 +168,9 @@ pub mod plasma;
 pub mod px;
 pub mod signage;
 pub mod six;
+pub mod six_early;
 pub mod tv;
+pub mod wp600;
 
 mod variable;
 pub use variable::{Delete, IpMode, Slot, WiredNetwork};
