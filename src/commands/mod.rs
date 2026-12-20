@@ -167,6 +167,7 @@ pub mod oled;
 pub mod plasma;
 pub mod px;
 pub mod signage;
+pub mod six;
 pub mod tv;
 
 mod variable;

@@ -429,3 +429,157 @@ Command | API variant | Section page
 `PICTURE_3D_EXTENSION` | Depth | 16
 `PICTURE_3D_EXTENSION` | Viewpoint | 16
 `PICTURE_3D_EXTENSION` | Genre | 16
+
+## Digital Signage webOS 6.0 and 6.1
+
+The `six` profile follows the [LG 110UM5K-B User Guide](https://cdn.assetserver.net/_assets/lg/pdf/110um5kb-use.pdf), pp.87–123. The [WP600-B guide](https://cdn.assetserver.net/_assets/lg/pdf/wp600b-manual.pdf) and [earlier 6.0 guide](https://cdn.cs.1worldsync.com/16/28/16286124-e93f-4603-b62f-894973d634d6.pdf) are separate revisions. Check support before sending commands. Set IDs run from 1 to 1000 (p.96). Screen Share Lock changes restart the display. SI App E8 is write-only. Deep Color has two definitions on pp.117 and 122. Only 8K models support resolution 02.
+
+Timers support 16 or 21 slots depending on model. The day table starts at 02 despite a heading starting at 01. Cinema LED 2K position has a conflicting upper offset (+222 versus +111), so the API exposes the wire index. The FQDN length field starts at 01 despite a parenthetical zero. Use 1–64 bytes in the documented range 21–FE. The guide calls this ASCII despite allowing bytes above 7F.
+
+Code | Operation | Guide page
+---|---|---:
+`jq` | BrightnessControl | 97
+`ka` | Power | 97
+`kc` | Aspect | 97
+`xb` | Input | 97
+`xb` | SiApp | 97
+`dx` | PictureMode | 98
+`kg` | Contrast | 98
+`kh` | Brightness | 98
+`ki` | Color | 98
+`kk` | Sharpness | 98
+`dy` | SoundMode | 99
+`ke` | AudioEnabled | 99
+`kf` | Volume | 99
+`kj` | Tint | 99
+`kt` | Balance | 99
+`xu` | ColorTemperature | 99
+`fa` | ClockMode | 100
+`fa` | Date | 100
+`fg` | NoSignalPowerOff | 100
+`fi` | Language | 100
+`fx` | Time | 100
+`mn` | NoIrPowerOff | 100
+`dl` | Elapsed | 101
+`dn` | Temperature | 101
+`fk` | Reset | 101
+`fy` | Serial number | 101
+`mc` | Key | 101
+`fz` | Software version | 101
+`jm` | RedGain | 102
+`jn` | GreenGain | 102
+`jo` | BlueGain | 102
+`sx` | RedOffset | 102
+`sy` | GreenOffset | 102
+`sz` | BlueOffset | 102
+`dd` | TileMode | 103
+`di` | TileId | 103
+`dj` | NaturalMode | 103
+`dz` | TileStatus | 103
+`kd` | ScreenOff | 103
+`mg` | Backlight | 103
+`fh` | PowerOnDelay | 104
+`fj` | Dpm | 104
+`km` | KeyLock | 104
+`mi` | FailOver | 104
+`mj` | Priorities | 104
+`sv 02` | Signal | 105
+`sv 03` | PowerStatus | 105
+`sv 07` | TemperatureSensors | 105
+`sv 09` | Fan speeds | 105
+`sv 10` | ScreenFault | 105
+`sv 16` | Humidity | 105
+`sv 17` | Illumination | 105
+`sv 18` | Orientation | 105
+`to` | LocalLock | 105
+`tp` | RemoteLock | 105
+`jp` | Ism | 106
+`sd` | DaylightEnd | 106
+`sd` | DaylightOff | 106
+`sd` | DaylightSaving | 106
+`sd` | DaylightStart | 106
+`sn 0C` | PmMode | 106
+`fw` | WakeOnLan | 107
+`sn 80` | IP mode | 107
+`sn 81` | DNS | 107
+`sn 82` | ApplyNetwork | 107
+`sn 82` | Current network | 107
+`th` | OsdRotation | 107
+`tr` | PowerOnStatus | 107
+`sm` | BrightnessScheduling | 108
+`sn 16` | TimeSync | 108
+`sn 84` | LanChain | 108
+`sn 85` | ContentRotation | 108
+`sn 88` | Beacon | 108
+`tg` | ContentSync | 108
+`ss` | BrightnessSchedule | 109
+`xc` | MultiScreen | 109
+`kl` | Osd | 110
+`kx` | Freeze | 110
+`sn 0D` | AlwaysOff | 110
+`sn 90` | WirelessWake | 110
+`sn 99` | HdmiIt | 110
+`xd` | PaneAspect | 110
+`xe` | PaneBlank | 110
+`sn 9B` | Holiday | 111
+`sn 9B` | SingleHoliday | 111
+`sn 9C` | Upnp | 112
+`sn 9D` | DashboardLock | 112
+`sn 9E` | UsbLock | 112
+`sn 9F` | WifiLock | 112
+`sn A0` | ScreenShareLock | 112
+`sn A1` | AutoBackup | 113
+`sn A1` | StorageBackup | 113
+`sn A2` | AnalogAudio | 113
+`sn A3` | BootLogo | 113
+`sn A4` | SoftAp | 113
+`dw` | FanStatus | 114
+`sn 0B` | DpmWake | 114
+`sn A5` | NaturalSize | 114
+`sn A8` | Play | 114
+`sn A9` | NoSignalImage | 114
+`sn AA` | AudioOut | 114
+`fd` | TimerOn | 115
+`sn 52` | ApplyAll | 115
+`fe` | TimerOff | 116
+`sn 76` | Multichannel | 116
+`sn B8` | LCIN008 power and brightness | 116
+`sn CB` | Transfer | 116
+`jx` | Set ID | 117
+`sn AD` | Gamma | 117
+`sn AE` | BlackLevel | 117
+`sn AF` | DeepColor | 117
+`sn B0` | SyncMode | 117
+`sn 87` | ScanInversion | 118
+`sn 8B` | PcPower | 118
+`sn B1` | InputManager | 118
+`sn B7` | FrameControl | 118
+`sn BE` | AutoPictureLevel | 118
+`sn C1` | LocalDimming | 118
+`mu` | BrightnessReading | 119
+`sn C2` | Stereo | 119
+`sn C4` | HdrPicture | 119
+`sn C5` | ToneMapping | 119
+`sn C6` | DimmingLevel | 119
+`tz` | ScreenFaultDetection | 119
+`sn 0E` | QuickStart | 120
+`sn A7` | Password | 120
+`sn AB` | BrightnessRange | 120
+`sn C3` | UsbToHdBaseT | 120
+`sn C7` | Quiet | 120
+`sn D6` | Calibration | 120
+`sn E7` | Vectorscope | 120
+`sn E8` | Waveform | 121
+`sn E9` | FalseColor | 121
+`sn EA` | ZebraLevel | 121
+`sn EB` | ColorLevel | 121
+`sn EC` | SignalFormat | 121
+`sn ED` | HdrEotf | 121
+`sn EE` | Phase shift | 121
+`sn 55` | SmartBrightness | 122
+`sn 8D` | MacroPreset | 122
+`sn AF` | DeepColor8k | 122
+`sn DC` | GenLock | 122
+`sn 8E` | Douser | 123
+`sn 8F` | Cinema LED video position | 123
+`sn CA` | SI server selectors 01–09 | 123
