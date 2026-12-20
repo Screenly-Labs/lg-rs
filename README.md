@@ -672,3 +672,58 @@ Page 30 illustrates an event with a command URL. The codec uses the event endpoi
 ### Missing network specifications
 
 No published LG command table was verified for encrypted IP Control, general signage RS-232 over TCP 9761 or a signage SNMP MIB. SuperSign trap decoding does not define SNMP polling. The [6.x guide](https://cdn.assetserver.net/_assets/lg/pdf/110um5kb-use.pdf) lists SNMP 2.0 on p.23 and Crestron Connected on pp.50–51 (V1 default port 41794 and IP ID 3–254). It does not define Crestron messages. The [webOS Signage developer portal](https://webossignage.developer.lge.com/) requires partner credentials for SCAP documentation.
+
+## Additional owner’s manuals
+
+These are command indexes for related profiles, not automatic model selections. Each column gives the reference-list PDF page for that code. A dash means the list omits it. All five lists specify 9600 baud. Options marked as model dependent in the manuals still require a capability check.
+
+Series | LG owner’s manual and PDF pages | Related profile
+---|---|---
+UT | [UT661H/665H/761H](https://www.laptopsdirect.co.uk/PDFs/49UT761H_UserManual1.PDF) pp.34–40 | `tv`
+BX/CX | [OLED48CX and BX/CX MFL71439232](https://pdf.lowes.com/productdocuments/f78ec79b-877a-4dd9-a2d2-c757ae6e0622/42182949.pdf) pp.25–32 | `tv`
+LD/LE | [European LD/LE LCD and LED LCD TV](https://images10.newegg.com/User-Manual/User_Manual_89-005-243.pdf) pp.199–203 | `lk`
+LN57 | [LN57 MFL67706422](https://ollitest.gmu.edu/olliav/lg60ln5710_om_mfl67706422_08.pdf) pp.57–64 | `ln`
+PM | [PM47/67/68/97 MFL67377807](https://drv.dns-shop.ru/bios/T/televizor-plazmennyj-50-127-sm-lg-50pm970s_instrukcia.pdf) pp.129–139 | `lw`
+
+Command | Operation | UT | BX/CX | LD/LE | LN57 | PM
+---|---|---|---|---|---|---
+`ka` | Power | 34 | 25 | 199 | 57 | 133
+`kc` | Aspect | 34 | 25 | 199 | 57 | 133
+`kd` | Screen mute | 34 | 25 | 199 | 57 | 133
+`ke` | Volume mute | 34 | 25 | 199 | 57 | 133
+`kf` | Volume | 34 | 25 | 199 | 57 | 133
+`kg` | Contrast | 34 | 25 | 199 | 57 | 133
+`kh` | Brightness | 34 | 25 | 199 | 57 | 133
+`ki` | Color | 34 | 25 | 199 | 57 | 133
+`kj` | Tint | 34 | 25 | 199 | 57 | 133
+`kk` | Sharpness | 34 | 25 | 199 | 57 | 133
+`kl` | OSD | 34 | 25 | 199 | 57 | 133
+`km` | Remote lock | 34 | 25 | 199 | 57 | 133
+`kr` | Treble | — | 25 | 199 | 57 | —
+`ks` | Bass | — | 25 | 199 | 57 | —
+`kt` | Balance | 34 | 25 | 199 | 57 | 133
+`xu` | Color temperature | 34 | 25 | 199 | 57 | 133
+`jp` | ISM | — | 25 | — | 57 | 133
+`jv` | Equalizer | 34 | 25 | — | 57 | —
+`jq` | Energy saving | 34 | 25 | 199 | 57 | 133
+`ju` | Auto configuration | 34 | 25 | 199 | 57 | 133
+`ma` | Tune | 34 | 25 | 199 | 57 | 133
+`mb` | Channel add/skip | 34 | 25 | 199 | 57 | 133
+`mc` | Key | 34 | 25 | 199 | 57 | 133
+`mg` | Backlight | 34 | 25 | 199 | 57 | —
+`xb` | Input | 34 | 25 | 199 | 57 | 133
+`xt` | 3D | — | 25 | — | 57 | 133
+`xv` | Extended 3D | — | 25 | — | 57 | 133
+
+- UT p.35 restricts aspect to 01/02/06/09. LD/LE p.199 lists sharpness through 64. The other four lists stop at 32.
+- LN57 p.59 includes a conditional power-on value. The narrower `ln` power API does not expose that write. USB serial standby limits still apply.
+- PM p.136 lists ISM 02/08/20. Page 139 lists extended 3D options 00/01/02/07/09 and an ACK without an address. Do not assume the LW extended options apply. The generic BX/CX table includes 3D only for models supporting it.
+- The [43LX770H LG download](https://gscs-b2c.lge.com/open/downloadFile?fileId=HIyit6Y59ismQFsTgueBOg) includes the serial table on PDF p.29. Its PDF p.36 covers auto configuration. I could not confirm the reported Telnet section in this revision.
+
+### Unverified families and missing command tables
+
+No LG command table or reliable model mapping was located for these families in the reviewed sources. Absence here does not establish lack of support.
+
+- Signage webOS 1.0, 4.1, 6.2, 6.3 and 8.x. Model mapping remains open for 55LV55A, 55LV75A, 47WX50MF, 72WS70/WT, 47LS33A/53A, 42WL10/47WL30, 49XS2B, 55XE4F, 55VL5F, 55SVH7F, 55XS4J, MAGNIT and One:Quick.
+- TV series LG90, LH90, LX9500, LM, LB, UF, EF and LF outside the indexed profiles. The external control supplements for 26–47LH200C (MFL62194604) and US LD/LE/LX6500 (MFL62882705) on CD remain unverified.
+- Monitors M5500C and 60PM1M. Projectors BU50NST, BF60PST, HU810P and HU85LA.
