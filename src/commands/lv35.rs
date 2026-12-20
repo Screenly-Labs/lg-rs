@@ -1,6 +1,10 @@
 //! [LG Monitor Signage 47LV35A/55LV35A owner’s manual](https://archive.org/download/manualsonline-id-20a5711c-0b77-44d9-8444-06c26f5dfe13/20a5711c-0b77-44d9-8444-06c26f5dfe13.pdf).
 //! RS-232C on pp.53–66, IR codes p.52. `ke` 00 mutes and 01 unmutes.
 //! `dd` packs rows then columns.
+//! The three-byte `dn` reply (`Temperatures`) names no fields here. The sibling
+//! [49XF3C/55XF3C/55XS2C owner’s manual](https://web.archive.org/web/20230628214737/https://www.lg.com/us/support/products/documents/English%28US%29.pdf)
+//! p.34 defines Data1 as the exit (top) sensor, Data2 the entrance (bottom)
+//! sensor and Data3 the main board, with the count varying by model.
 use super::*;
 const MAX_ID: u16 = 1000;
 macro_rules! source {
@@ -42,6 +46,7 @@ records! {
     62 rw Ism "jp" "FF" { value: 0x08|0x20 } "20";
     63 wo Reset "fk" "FF" { value: 0x00..=0x02 } "02";
     63 ro Temperature "dn" "FF" { value: 0x00..=0xFF } "FF";
+    63 ro Temperatures "dn" "FF" { top: 0x00..=0xFF, bottom: 0x00..=0xFF, main: 0x00..=0xFF } "FF FF FF";
     63 wo Key "mc" "FF" { code: 0x02..=0x03|0x06..=0x09|0x0B|0x10..=0x19|0x28|0x2F|0x32|0x3F..=0x41|0x43..=0x44|0x4D|0x5B|0x5F|0x61|0x63|0x71..=0x72|0x79|0x7B|0x7E|0x8E..=0x8F|0x95|0x99|0xAA|0xB0..=0xB1|0xBA|0xC4..=0xC5|0xDC|0xE0..=0xE1 } "08";
     64 rw PowerOnDelay "fh" "FF" { seconds: 0x00..=0x64 } "64";
     64 rw RedGain "jm" "FF" { value: 0x00..=0xFE } "FE";

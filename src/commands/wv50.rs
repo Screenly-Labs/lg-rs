@@ -1,5 +1,9 @@
 //! [LG Monitor Signage 47WV50BR/MS/BS owner’s manual](https://archive.org/download/manualsonline-id-bd93b832-641e-4ac7-bc5e-0d0cffd92b9d/bd93b832-641e-4ac7-bc5e-0d0cffd92b9d.pdf).
 //! Controlling the Multiple Product, pp.66–83, IR codes p.65.
+//! The three-byte `dn` reply (`Temperatures`) names no fields here. The sibling
+//! [49XF3C/55XF3C/55XS2C owner’s manual](https://web.archive.org/web/20230628214737/https://www.lg.com/us/support/products/documents/English%28US%29.pdf)
+//! p.34 defines Data1 as the exit (top) sensor, Data2 the entrance (bottom)
+//! sensor and Data3 the main board, with the count varying by model.
 use super::*;
 const MAX_ID: u16 = 255;
 macro_rules! source {
@@ -59,7 +63,7 @@ records! {
     78 rw FanControl "do" "FF" { value: 0x00..=0x03 } "03";
     79 ro FanStatus "dw" "FF" { value: 0x00..=0x02 } "02";
     79 ro Temperature "dn" "FF" { value: 0x00..=0xFF } "FF";
-    79 ro Temperatures "dn" "FF" { data1: 0x00..=0xFF, data2: 0x00..=0xFF, data3: 0x00..=0xFF } "FF FF FF";
+    79 ro Temperatures "dn" "FF" { top: 0x00..=0xFF, bottom: 0x00..=0xFF, main: 0x00..=0xFF } "FF FF FF";
     79 rw KeyLock "km" "FF" { value: 0x00..=0x01 } "01";
     79 wo Key "mc" "FF" { code: 0x02..=0x03|0x06..=0x09|0x0B|0x10..=0x19|0x28|0x2F|0x32|0x3F|0x40..=0x41|0x43..=0x44|0x4D|0x5B|0x5F|0x61|0x63|0x71..=0x72|0x79|0x7B|0x7E|0x8E..=0x8F|0x95|0x99|0xAA|0xB0..=0xB1|0xBA|0xC4..=0xC5|0xDC|0xE0..=0xE1 } "08";
     79 rw Osd "kl" "FF" { value: 0x00..=0x01 } "01";
