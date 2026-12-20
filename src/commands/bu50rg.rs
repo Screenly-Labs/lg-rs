@@ -2,6 +2,8 @@
 //! Controlling Multiple Products, commands 01–95, PDF pp.114–137, IR codes
 //! PDF pp.112–113. The PDF bundles a 57-page safety booklet ahead of the
 //! owner’s manual, so the printed page is the PDF page minus 57.
+//! The [ProBeam BU70QGA owner’s manual](https://www.manualsdir.com/manuals/859085/lg-probeam-bu70qga-7000-lumen-4k-laser-smprojector.html?page=114)
+//! repeats the same commands on manualsdir viewer pp.110–135 (two lower).
 use super::variable::*;
 use super::*;
 use std::net::Ipv4Addr;
