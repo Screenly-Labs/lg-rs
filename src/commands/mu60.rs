@@ -3,6 +3,10 @@
 //! 1–99, 0 addresses every set (p.51). Data 00–64H map to steps 0–100 (p.53).
 //! Command 05 maps 0 to mute on (volume off), so `AudioEnabled` 1 means sound
 //! on, and command 04 maps 0 to picture off, so the record is `PictureVisible`.
+//! The MT-60PZ12/MT-60PZ14/MZ-60PZ14 manuals [3828VA0330A](https://archive.org/download/manualzilla-id-7251753/7251753.pdf)
+//! and [3828VA0373E](https://archive.org/download/manualzilla-id-7274559/7274559.pdf) (V models)
+//! print the same commands, ranges and page numbers (pp.51–55); they differ
+//! only in spelling and in resolution notes.
 use super::*;
 const MAX_ID: u16 = 99;
 macro_rules! source {
