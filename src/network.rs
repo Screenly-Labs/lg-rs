@@ -1,4 +1,4 @@
-//! US OLED55/65 B6P, C6P and E6P only. LG Safety and Reference MFL69383602,
+//! US OLED55/65 B6P, C6P and E6P, LH570/5700 (MFL69272417, PDF pp.29–32). LG Safety and Reference MFL69383602,
 //! External Control Device Setup pp.13–16 (2016). This is a line protocol,
 //! independent of the Set ID serial frames. Use a Telnet session that handles
 //! option negotiation and maps a submitted line to Enter. Do not send RS-232
