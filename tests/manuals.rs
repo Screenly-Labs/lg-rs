@@ -57,6 +57,11 @@ fn generations() {
     assert_eq!(power.decode(3, b"3:OKx1x").unwrap().value, 1);
     assert_eq!(vector(mu60::Abnormal::read(), "a 1 FF", "1:OKx3x").value, 3);
     assert!(mu60::RemoteAdjustment { value: 0 }.write().is_err());
+    // 3828VA0296J (MU-42PZ11/15) p.49 repeats the example; `z` has no twin picture (p.51).
+    let power = mu42::Power { value: 1 }.write().unwrap();
+    assert_eq!(power.baud(), 2400);
+    assert_eq!(power.encode(3).unwrap(), b"p 3 1\r");
+    assert!(mu42::Pip { value: 3 }.write().is_err());
     // MT-42PZ40/41 pp.23–24, 42PX3RV p.36 and LK59 section p.8.
     assert_eq!(early_tv::Power::read().baud(), 115200);
     assert!(matches!(
@@ -1030,6 +1035,7 @@ fn coverage_includes_every_record() {
         m4210n,
         m4210c,
         m4212c,
+        mu42,
         mu60,
         mw71,
         pm1m,
