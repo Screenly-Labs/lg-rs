@@ -583,3 +583,51 @@ Code | Operation | Guide page
 `sn 8E` | Douser | 123
 `sn 8F` | Cinema LED video position | 123
 `sn CA` | SI server selectors 01–09 | 123
+
+## Hospitality and TV-Link Tuner
+
+Use pass-through mode for US770H (206-4356 pp.7,112). DB9 pin 1 carries 3.5 V and pin 4 carries IR. The 75-inch variant uses a 3.5 mm jack. For LN766A/F see 206-4392 pp.7,67,136–137. Installer item 030 controls availability. Use `ln766::lan(stream, id, menu)` with a caller-established connection and caller-selected port. The LAN profile uses zero for inapplicable baud. LG directs installers to request LAN details and restricts MPI documentation. No port or encapsulation is inferred. [UR567H setup guide 206-4384 Rev D p.6](https://www.lg.com/us/business/download/resources/CT00001837/206-4384_UR567H_Comm_Mode_Setup_Rev_D%5B20250225_224131%5D.pdf) mentions both serial and LAN TLT without defining a port.
+
+Profile | LG guide and command pages | Set ID
+---|---|---
+`us770` | [US770H 206-4356](https://www.lg.com/us/business/download/resources/CT00001837/206-4356_US770H_Comm_Mode_Setup_Rev_D%5B20210319_023145%5D.pdf) pp.112–119 | 1–99
+`ln766` | [LN766A/F 206-4392](https://media.us.lg.com/m/398e0051cb0651f0/original/206-4392_LN766A_F_Comm_Mode_Setup_Rev_B.pdf) pp.136–143 | 1–1000
+`lt` | [LT340H MFL71382507](https://inquirecontent2.ingrammicro.com/User-Manual/1070202649.pdf) pp.22–34 | 1–99
+`lt` | [LT560H/570H MFL71382508](https://inquirecontent2.ingrammicro.com/User-Manual/1070202623.pdf) pp.22–34 | 1–99
+`ut` | [UT570H/770H MFL71382512](https://inquirecontent2.ingrammicro.com/User-Manual/1072743913.pdf) pp.23–35 | 1–99
+`un` | [UN560H/570H MFL71998202](https://content.etilize.com/User-Manual/1077421599.pdf) pp.24–35 | 1–1000
+`ur` | [UR567H/577H MFL71855102](https://inquirecontent2.ingrammicro.com/User-Manual/1072743907.pdf) pp.25–35 | 1–99
+
+Command | Operation | us770 | ln766 | lt | ut | un | ur
+---|---|---|---|---|---|---|---
+`jq` | EnergySaving | — | — | 30 | — | 31 | 32
+`ju` | AutoConfigure | — | — | 34 | — | 31 | 32
+`jv` | Equalizer | 116 | 140 | 30 | 32 | 31 | 32
+`ka` | Power | 115 | 138 | 28 | 30 | 28 | 30
+`kc` | Aspect | 115 | 138 | 28 | 30 | 28 | 30
+`kd` | ScreenMute | 115 | 138 | 28 | 30 | 29 | 30
+`ke` | AudioEnabled | 115 | 139 | 28 | 30 | 29 | 30
+`kf` | Volume | 115 | 139 | 28 | 30 | 29 | 30
+`kg` | Contrast | 115 | 139 | 29 | 30 | 29 | 31
+`kh` | Brightness | 116 | 139 | 29 | 31 | 29 | 31
+`ki` | Color | 116 | 139 | 29 | 31 | 29 | 31
+`kj` | Tint | 116 | 139 | 29 | 31 | 30 | 31
+`kk` | Sharpness | 116 | 139 | 29 | 31 | 30 | 31
+`kl` | Osd | 116 | 139 | 29 | 31 | 30 | 31
+`km` | RemoteLock | 116 | 139 | 29 | 31 | 30 | 31
+`kr` | Treble | — | — | 30 | — | — | —
+`ks` | Bass | — | — | 30 | — | — | —
+`kt` | Balance | 116 | 140 | 30 | 32 | 30 | 32
+`ma` | Tune | 117 | 140 | 31 | 32 | 32 | 33
+`ma` | TuneMajorMinor | — | — | 32 | 33 | — | —
+`mb` | ChannelAdd | 117 | 141 | 33 | 35 | 32 | 33
+`mc` | Key | 119 | 143 | 22–23 | 23–24 | 24 | 25
+`md` | BlockAtsc | — | 141–142 | — | — | 33 | 34
+`mg` | Backlight | 118 | 141 | 33 | 35 | 32 | 33
+`mi` | FailOver | — | — | — | — | 34 | 35
+`mj` | Priorities | — | — | — | — | 34 | 35
+`sn A8` | Play | — | — | — | — | 35 | 35
+`xb` | Input | 118 | 141 | 34 | 35 | 33 | 34
+`xu` | ColorTemperature | 116 | 140 | 30 | 32 | 30 | 32
+
+The UR guide shows a five-byte md reply for a seven-byte request, while UN shows all seven. UR lists only 00–04 in the detailed energy-saving table. Installer key layouts and input availability vary. LT and UT combine the two printed key tables. No equivalence is asserted for setup guides 206-4323, 206-4339, 206-4317, 206-4340, 206-4346, 206-4376, 206-4333, 206-4394 or 206-4278.
