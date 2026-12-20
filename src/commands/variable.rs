@@ -104,3 +104,37 @@ pub(super) fn pin<const N: usize>(old: [u8; N], new: [u8; N], max: u16) -> Resul
     let data = format!("{}{sep}{}", digits(old)?, digits(new)?);
     Ok(Request::new("sn A7", data, |_| Ok(()), true, max))
 }
+
+/// Current wired settings in LG Digital Signage webOS 3.2 p.69 and 4.0 LED p.76,
+/// Network Settings, sn 82 FF. Each field consists of four three-digit octets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WiredNetwork {
+    pub address: Ipv4Addr,
+    pub mask: Ipv4Addr,
+    pub gateway: Ipv4Addr,
+    pub dns: Ipv4Addr,
+}
+
+impl WiredNetwork {
+    pub(super) fn parse(s: &str) -> Result<Self> {
+        if !s.is_ascii() {
+            return Err(Error::InvalidReply);
+        }
+        let (address, mask, gateway, dns) = if s.len() == 48 {
+            (&s[..12], &s[12..24], &s[24..36], &s[36..])
+        } else {
+            let mut fields = s.split(' ');
+            let [Some(a), Some(m), Some(g), Some(d), None] = std::array::from_fn(|_| fields.next())
+            else {
+                return Err(Error::InvalidReply);
+            };
+            (a, m, g, d)
+        };
+        Ok(Self {
+            address: parse_ip(address)?,
+            mask: parse_ip(mask)?,
+            gateway: parse_ip(gateway)?,
+            dns: parse_ip(dns)?,
+        })
+    }
+}

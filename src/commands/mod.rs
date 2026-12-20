@@ -170,7 +170,7 @@ pub mod signage;
 pub mod tv;
 
 mod variable;
-pub use variable::{Delete, IpMode, Slot};
+pub use variable::{Delete, IpMode, Slot, WiredNetwork};
 pub mod commercial_tv;
 pub mod lk;
 pub mod ln;
