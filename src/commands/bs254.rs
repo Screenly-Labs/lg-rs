@@ -4,6 +4,13 @@
 //! file for its BS275, BX275, BX254 and BX324 pages; the manual itself does
 //! not name BS275 or BX275, so they are not mapped here.
 //!
+//! LG hosts the [BS274/BX274/BX324 manual](https://gscs-b2c.lge.com/open/downloadFile?fileId=KROWM000336570.pdf)
+//! (also `fileId=KROWM000285490.pdf`, byte-identical), whose RS232C Setting
+//! section on PDF pp.53–57 (printed pp.47–51) repeats this one without the
+//! S-Video input command `~SS` and without S-Video in the Color/Tint sources
+//! and the input query response. [`Operation::InputSVideo`] is therefore
+//! documented for BS254/BX254 only.
+//!
 //! These projectors use their own text protocol with no Set ID: `~`, a
 //! command code, optional ASCII data and CR, for example `~sB100` CR to set
 //! brightness 100 (PDF pp.53–55). The manual specifies 9600 bps, 8 data bits,
@@ -37,7 +44,7 @@ pub enum Operation {
     InputRgb,
     /// `~SV`.
     InputVideo,
-    /// `~SS`.
+    /// `~SS`, BS254/BX254 manual only.
     InputSVideo,
 }
 
