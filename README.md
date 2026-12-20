@@ -938,13 +938,52 @@ Command | Operation | UT | BX/CX | LD/LE | LN57 | PM
 - UT p.35 restricts aspect to 01/02/06/09. LD/LE p.199 lists sharpness through 64. The other four lists stop at 32.
 - LN57 p.59 includes a conditional power-on value. The narrower `ln` power API does not expose that write. USB serial standby limits still apply.
 - PM p.136 lists ISM 02/08/20. Page 139 lists extended 3D options 00/01/02/07/09 and an ACK without an address. Do not assume the LW extended options apply. The generic BX/CX table includes 3D only for models supporting it.
-- The [43LX770H LG download](https://gscs-b2c.lge.com/open/downloadFile?fileId=HIyit6Y59ismQFsTgueBOg) includes the serial table on PDF p.29. Its PDF p.36 covers auto configuration. I could not confirm the reported Telnet section in this revision.
+
+### US 2015 external control supplements
+
+The following LG owner’s manuals include the 27-entry External Control Device Setup list. The pages below locate the details for the existing `tv` commands. Plasma-only ISM and optional 3D, backlight and input features are conditional. A shared list does not establish hardware support.
+
+Command | [UF8500 MFL68741503](https://gscs-b2c.lge.com/open/downloadFile?fileId=41AXDlbXszoaN8an5GgWA) | [LF6100 MFL68680205](https://gscs-b2c.lge.com/open/downloadFile?fileId=rj60fW2RZhERpYwXpR8lhw) | [EF9500 MFL68680222](https://gscs-b2c.lge.com/open/downloadFile?fileId=iPz4y67uEpuS96k1Pag) | [LX770H MFL68925832](https://gscs-b2c.lge.com/open/downloadFile?fileId=HIyit6Y59ismQFsTgueBOg)
+---|---|---|---|---
+List and protocol | 31–32 | 21–22 | 45–46 | 29–30
+`ka` | 33 | 23 | 47 | 31
+`kc` | 33 | 23 | 47 | 31
+`kd` | 33 | 23 | 47 | 31
+`ke` | 33 | 23 | 47 | 31
+`kf` | 33 | 23 | 47 | 31
+`kg` | 33 | 23 | 47 | 31
+`kh` | 33 | 23 | 47 | 31
+`ki` | 33 | 23 | 47 | 31
+`kj` | 34 | 24 | 48 | 32
+`kk` | 34 | 24 | 48 | 32
+`kl` | 34 | 24 | 48 | 32
+`km` | 34 | 24 | 48 | 32
+`kr` | 34 | 24 | 48 | 32
+`ks` | 34 | 24 | 48 | 32
+`kt` | 34 | 24 | 48 | 32
+`xu` | 34 | 24 | 48 | 32
+`jp` | 34 | 24 | 48 | 32
+`jv` | 34 | 24 | 48 | 32
+`jq` | 35 | 25 | 49 | 33
+`ma` | 35–36 | 25–26 | 49–50 | 33–34
+`mb` | 36 | 26 | 50 | 34
+`mc` | 36 | 26 | 50 | 34
+`mg` | 36 | 26 | 50 | 34
+`xb` | 37 | 27 | 51 | 35
+`xt` | 37 | 27 | 51 | 35
+`xv` | 37 | 27 | 51 | 35
+`ju` | 38 | 28 | 52 | 36
+
+LX770H PDF p.36 covers auto configuration. Neither this supplement nor the [LX770H Commercial Mode Setup Guide 206-4279 Rev D, PDF p.56](https://gscs-b2c.lge.com/open/downloadFile?fileId=h2g8DIUTSUAedLQv91ROSA) establishes a Telnet endpoint. The latter documents wired Wake Up Frame and Magic Packet settings under Network → Wake On LAN, with Disabled, Update and Power On options. It gives no packet layout or destination port.
+
 
 ### Unverified families and missing command tables
 
 No LG command table or reliable model mapping was located for these families in the reviewed sources. Absence here does not establish lack of support.
 
 - Signage webOS 1.0, 4.1, 6.2, 6.3 and 8.x. Model mapping remains open for 55LV55A, 55LV75A, 47WX50MF, 72WS70/WT, 47LS33A/53A, 42WL10/47WL30, 49XS2B, 55XE4F, 55VL5F, 55SVH7F, 55XS4J, MAGNIT and One:Quick.
+- TV series LG90, LH90, LX9500, LM and LB, plus UF, EF and LF variants outside the indexed profiles. The external control supplements for 26–47LH200C (MFL62194604) and US LD/LE/LX6500 (MFL62882705) on CD remain unverified.
+- Monitors M5500C and 60PM1M. Projectors BU50NST, HU810P and HU85LA, the PF/PA/PH Minibeam series and the BX/BS/BD series from 2009–2015 other than `bg630` and `bd430`. The manualsdir HX300G/HX301G, HS101 and HS102G/HS102 manuals contain no RS-232C section. A BX503B table was only found in a partial ManualOwl text view. The manualsdir [RD-JT50/52](https://www.manualsdir.com/manuals/166790/lg-rdjt52-1024x768-xga-rdjt50-1024x768-xga.html?page=8) (viewer pp.8, 16–17, 33) and [RD-JT40/41](https://www.manualsdir.com/manuals/169240/lg-rd-jt41-800x600-svga-rd-jt40-1024x768-xga.html?page=8) (viewer pp.8, 14, 28) manuals show an RS-232C control port (9-pin) but give no communication parameters, protocol or command table. The [RD-JT30/31](https://www.manualsdir.com/manuals/165934/lg-rd-jt30-rd-jt31.html) and [RD-JT91/92](https://www.manualsdir.com/manuals/166791/lg-rd-jt91-rd-jt92.html) manuals do not mention RS-232C.
 - LG90 PDF p.136 restricts jp and jq to plasma, as does LX9500 p.186 for jp. These LCD profiles omit those entries. LD420 p.155 omits xb 01 and 41.
 - TV series LM, LB, UF, EF and LF outside the indexed profiles. The external control supplements for 26–47LH200C (MFL62194604) on CD remain unverified. For US LD/LE/LX6500 the full SAC34134203 manual supplies the table independently of the MFL62882705 CD.
 - Current LG projectors whose LG owner’s manuals have no RS-232C command table (checked: lg.com/ca_en, /uk and /au support downloads on gscs-b2c, lg.com/us business resources via the Wayback Machine, retailer PDF mirrors): CineBeam HU85LA/HU85LS (SAC37813543), HU85LG (SAC37813547), HU70LA/HU70LAB (SAC37813551 and the current revision), HU80KA (SAC37034698), HU915QB/HU915QE, HU710PB, HF85LA (SAC37813507), HF85JA (SAC37034676), HF65LA (SAC37813512) and HF60LS/HF60LSR (SAC37813515). The HU85LS spec sheet lists IP control but no RS-232C, and its manual has no control protocol. MiniBeam PF50KA (SAC37034696), PF1000U (SAC37034605), PF1500 (SAC37034604), PF1500G (SAC37034626), PF85U, PF610P, PF510Q, PH550 (SAC37034606), PH550G, PH450UG (SAC37034602), PH510P (SAC37813581), PH30N (SAC37813559), PH30JG (SAC37034683), PH300, PA1000, PA70G, PA75U, PB60G, PW800 and PW600G/PW800G do not mention RS-232C. No LG manual was found for HF80LA, PA77U, PF80G, PF1000UW, PF1000UG or PH450U; the PH450U spec sheet lists no RS-232C.
