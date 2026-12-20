@@ -4,6 +4,10 @@
 //! repeats the same command reference and IR table on PDF pp.54–70 (printed
 //! pp.29–45, fourteen PDF pages earlier), so this profile covers both.
 //! `ke` 00 mutes and 01 unmutes. `dd` packs rows then columns.
+//! The three-byte `dn` reply (`Temperatures`) names no fields here. The sibling
+//! [49XF3C/55XF3C/55XS2C owner’s manual](https://web.archive.org/web/20230628214737/https://www.lg.com/us/support/products/documents/English%28US%29.pdf)
+//! p.34 defines Data1 as the exit (top) sensor, Data2 the entrance (bottom)
+//! sensor and Data3 the main board, with the count varying by model.
 use super::*;
 const MAX_ID: u16 = 1000;
 macro_rules! source {
@@ -44,6 +48,7 @@ records! {
     80 rw Language "fi" "FF" { value: 0x00..=0x12 } "12";
     81 wo Reset "fk" "FF" { value: 0x00..=0x02 } "02";
     81 ro Temperature "dn" "FF" { value: 0x00..=0xFF } "FF";
+    81 ro Temperatures "dn" "FF" { top: 0x00..=0xFF, bottom: 0x00..=0xFF, main: 0x00..=0xFF } "FF FF FF";
     81 wo Key "mc" "FF" { code: 0x02..=0x03|0x06..=0x09|0x0B|0x10..=0x19|0x28|0x2F|0x3F..=0x41|0x43..=0x44|0x4D|0x53|0x5B|0x5F|0x61|0x63|0x71..=0x72|0x79|0x7B|0x7E|0x8E..=0x8F|0x95|0x99|0xAA|0xB0..=0xB1|0xBA|0xC4..=0xC5|0xDC|0xE0..=0xE1 } "08";
     82 rw RedGain "jm" "FF" { value: 0x00..=0xFE } "FE";
     82 rw GreenGain "jn" "FF" { value: 0x00..=0xFE } "FE";

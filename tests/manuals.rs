@@ -49,6 +49,19 @@ fn generations() {
         4
     );
     assert!(matches!(power.decode(3, b"3:NGx"), Err(Error::NegativeAck)));
+    // 3828VA0277Q (MU-60PZ12/15) p.52 prints the same example with an uppercase P;
+    // the command table and frame diagram use p. Abnormal state 3 is AC down (p.54).
+    let power = mu60::Power { value: 1 }.write().unwrap();
+    assert_eq!(power.baud(), 2400);
+    assert_eq!(power.encode(3).unwrap(), b"p 3 1\r");
+    assert_eq!(power.decode(3, b"3:OKx1x").unwrap().value, 1);
+    assert_eq!(vector(mu60::Abnormal::read(), "a 1 FF", "1:OKx3x").value, 3);
+    assert!(mu60::RemoteAdjustment { value: 0 }.write().is_err());
+    // 3828VA0296J (MU-42PZ11/15) p.49 repeats the example; `z` has no twin picture (p.51).
+    let power = mu42::Power { value: 1 }.write().unwrap();
+    assert_eq!(power.baud(), 2400);
+    assert_eq!(power.encode(3).unwrap(), b"p 3 1\r");
+    assert!(mu42::Pip { value: 3 }.write().is_err());
     // MT-42PZ40/41 pp.23–24, 42PX3RV p.36 and LK59 section p.8.
     assert_eq!(early_tv::Power::read().baud(), 115200);
     assert!(matches!(
@@ -576,6 +589,56 @@ fn command_echo() {
         ),
         (0, 30, 3)
     );
+    // 47LG90 SAC30708020 REV08, PDF p.137, digital channel 30-3.
+    assert_eq!(
+        echoed(
+            lg90::tune(0, 30, 3, 0x22).unwrap(),
+            1,
+            "ma 01 00 00 1E 00 03 22",
+            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
+        ),
+        (0, 30, 3)
+    );
+    // 42/47/55LH90 SAC33601906 REV01, PDF p.119, digital channel 30-3.
+    assert_eq!(
+        echoed(
+            lh90::tune(0, 30, 3, 0x22).unwrap(),
+            1,
+            "ma 01 00 00 1E 00 03 22",
+            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
+        ),
+        (0, 30, 3)
+    );
+    // LD420/450/520 and LE5300/5500/7300 SAC34134204 REV10, PDF p.157, digital channel 30-3.
+    assert_eq!(
+        echoed(
+            ld420::tune(0, 30, 3, 0x22).unwrap(),
+            1,
+            "ma 01 00 00 1E 00 03 22",
+            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
+        ),
+        (0, 30, 3)
+    );
+    // LX9500 SAC34134205, PDF p.187, digital channel 30-3.
+    assert_eq!(
+        echoed(
+            lx9500::tune(0, 30, 3, 0x22).unwrap(),
+            1,
+            "ma 01 00 00 1E 00 03 22",
+            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
+        ),
+        (0, 30, 3)
+    );
+    // LX6500 SAC34134203, PDF p.189, digital channel 30-3.
+    assert_eq!(
+        echoed(
+            lx6500::tune(0, 30, 3, 0x22).unwrap(),
+            1,
+            "ma 01 00 00 1E 00 03 22",
+            "ma 01 00 00 1E 00 03 22\r\na 01 OK00001e0003x\r\n"
+        ),
+        (0, 30, 3)
+    );
     assert!(lh20::tune(0, 30, 3, 0x17).is_err());
     // 38289U0527B p.56 documents no echo, so an echoed frame is rejected.
     let mute = lc2d::AudioMute { value: 1 }.write().unwrap();
@@ -746,6 +809,33 @@ fn webos_owner_frames() {
         vector(webos3::FanSpeed::read(), "sv 01 09 FF", "v 01 OK092008x").value(),
         8200
     );
+    // webOS 3.0 p.46: fu 01 90 adds HDMI1, acknowledged in PC format as A0.
+    assert_eq!(
+        vector(
+            webos3::timer_input_dtv(0x90).unwrap(),
+            "fu 01 90",
+            "u 01 OKA0x"
+        )
+        .value,
+        0xA0
+    );
+    assert!(webos3::timer_input_dtv(0x70).is_err());
+    let mut display = Monitor::new(
+        Stream {
+            rx: b"u 01 OK90x",
+            ..Default::default()
+        },
+        1,
+    )
+    .unwrap();
+    assert!(
+        display
+            .execute(webos3::timer_input_dtv(0x90).unwrap())
+            .is_err()
+    );
+    // Illustrative reply; 49XF3C/55XF3C/55XS2C p.34 orders the dn bytes top, bottom, main.
+    let t = vector(se3::Temperatures::read(), "dn 01 FF", "n 01 OK283032x");
+    assert_eq!((t.top, t.bottom, t.main), (0x28, 0x30, 0x32));
     // Inputs differ per guide: HDMI3/DVI-D 96 in 2.0, OPS 98 in 3.0, neither in SM5.
     assert!(webos2::Input { value: 0x98 }.write().is_err());
     assert!(webos3::Input { value: 0x96 }.write().is_err());
@@ -988,6 +1078,10 @@ fn coverage_includes_every_record() {
         lc2d,
         lc7d,
         lg60,
+        lg90,
+        lh90,
+        ld420,
+        lx9500,
         lh20,
         webos2,
         webos3,
@@ -995,6 +1089,8 @@ fn coverage_includes_every_record() {
         m4210n,
         m4210c,
         m4212c,
+        mu42,
+        mu60,
         mw71,
         pm1m,
         pz61,
@@ -1007,7 +1103,16 @@ fn coverage_includes_every_record() {
         bg630,
         an110,
         dx630,
-        bf60
+        bf60,
+        au810,
+        pw1000,
+        bx327,
+        bx403b,
+        bx501b,
+        bx401c,
+        dx540,
+        rdjt90,
+        cf3dat
     );
 }
 
@@ -1243,4 +1348,32 @@ fn projectors() {
     assert_eq!(bf60::Equalizer::new(5, 20).unwrap().value, 0x94);
     assert!(bf60::Equalizer::new(1, 21).is_err());
     assert!(bf60::ScreenMute { value: 0x10 }.write().is_ok());
+    // AU810PB/HU810PW section p.16: Iris Mode BrightRoom; p.17 equalizer.
+    assert_eq!(au810::IrisMode { value: 2 }.write().unwrap().baud(), 9600);
+    assert_eq!(au810::Equalizer::new(5, 20).unwrap().value, 0x94);
+    assert!(au810::ColorTemperature { value: 3 }.write().is_err());
+    assert!(au810::Aspect { value: 3 }.write().is_err());
+    // PW1500G/PW1000G p.120: 3D on, frame sequential, left to right.
+    assert_eq!(
+        pw1000::ThreeD {
+            mode: 0,
+            layout: 3,
+            order: 1
+        }
+        .write()
+        .unwrap()
+        .encode(1)
+        .unwrap(),
+        b"xt 01 00 03 01\r"
+    );
+    assert!(
+        pw1000::ThreeD {
+            mode: 0,
+            layout: 2,
+            order: 0
+        }
+        .write()
+        .is_err()
+    );
+    assert!(pw1000::ColorTemperature { value: 3 }.write().is_err());
 }

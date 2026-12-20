@@ -2,6 +2,13 @@
 //! External Control Device Setup, section pp.2–18 (PDF pp.135–151), with
 //! IR key codes on section pp.2–3. Set IDs 1–99, sent as 00H–63H (p.9).
 //! The only NG code listed is 00 (p.10).
+//!
+//! The same section, word for word and on the same PDF pages, appears in the
+//! [BU50NST/GRU510N/BU60PST owner’s manual](https://www.lg.com/us/business/download/resources/CT40000311/BU50NST_BU60PST_ENG_US%5B20210819_233031%5D.pdf),
+//! its [2023 revision adding DBU510P and BU60PSM](https://gscs-b2c.lge.com/open/downloadFile?fileId=jGGxy2rENMrlIFsvz4ZkWA)
+//! and the [BU53PST owner’s manual](https://gscs-b2c.lge.com/open/downloadFile?fileId=kHwYKGUPz7sBRFD5UcKwyQ),
+//! so this profile covers those models too. The European BU50NST edition
+//! (P/NO SAC37813566, section P/NO SAC37813568) only spells “Colour”.
 use super::*;
 const MAX_ID: u16 = 99;
 macro_rules! source {

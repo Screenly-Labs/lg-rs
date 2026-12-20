@@ -1,0 +1,34 @@
+//! [LG TV Owner’s Manual 47LG90 SAC30708020 REV08](https://gscs-b2c.lge.com/open/downloadFile?fileId=KROWM000186621.pdf).
+//! IR codes and external control, PDF pp.130–137. Inputs depend on the model.
+use super::*;
+const MAX_ID: u16 = 99;
+macro_rules! source {
+    () => {
+        "LG TV Owner’s Manual 47LG90 SAC30708020 REV08, IR codes PDF p.130 and external control PDF pp.131–137"
+    };
+}
+framing!(9600, true, "", "", echo = true);
+records! {
+    134 rw Power "ka" "FF" { value: 0x00..=0x01 } "01";
+    134 rw Input "xb" "FF" { value: 0x00..=0x01|0x10..=0x11|0x20..=0x21|0x40..=0x41|0x60|0x90..=0x93 } "93";
+    134 rw Aspect "kc" "FF" { value: 0x01..=0x02|0x04..=0x06|0x09 } "09";
+    134 rw ScreenMute "kd" "FF" { value: 0x00..=0x01 } "01";
+    134 rw AudioEnabled "ke" "FF" { value: 0x00..=0x01 } "01";
+    134 rw Volume "kf" "FF" { value: 0x00..=0x64 } "64";
+    134 rw Contrast "kg" "FF" { value: 0x00..=0x64 } "64";
+    134 rw Brightness "kh" "FF" { value: 0x00..=0x64 } "64";
+    134 rw Color "ki" "FF" { value: 0x00..=0x64 } "64";
+    134 rw Tint "kj" "FF" { value: 0x00..=0x64 } "64";
+    135 rw Sharpness "kk" "FF" { value: 0x00..=0x64 } "64";
+    135 rw Osd "kl" "FF" { value: 0x00..=0x01 } "01";
+    135 rw RemoteLock "km" "FF" { value: 0x00..=0x01 } "01";
+    135 rw Treble "kr" "FF" { value: 0x00..=0x64 } "64";
+    135 rw Bass "ks" "FF" { value: 0x00..=0x64 } "64";
+    135 rw Balance "kt" "FF" { value: 0x00..=0x64 } "64";
+    135 rw ColorTemperature "ku" "FF" { value: 0x00..=0x02 } "02";
+    136 wo AutoConfigure "ju" "FF" { value: 0x01 } "01";
+    137 rw ChannelAdd "mb" "FF" { value: 0x00..=0x01 } "01";
+    137 wo Key "mc" "FF" { code: 0x00|0x01|0x02|0x03|0x06|0x07|0x08|0x09|0x0B|0x10|0x11|0x12|0x13|0x14|0x15|0x16|0x17|0x18|0x19|0x1A|0x1E|0x30|0x40|0x41|0x43|0x44|0x45|0x4C|0x5A|0x5B|0x76|0x77|0x7E|0x8E|0x8F|0xAF|0xB0|0xB1|0xBA|0xBD|0xBF|0xC4|0xC5|0xCC|0xCE|0xD0|0xD4|0xD5|0xD6|0xDA|0xE9 } "08";
+    137 rw Backlight "mg" "FF" { value: 0x00..=0x64 } "64";
+}
+include!("us_tune.rs");
