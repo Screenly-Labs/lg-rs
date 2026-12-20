@@ -152,6 +152,10 @@ fn identity() {
     diagnostics!(m4214); // PDF pp.73,83–84
     diagnostics!(wv); // pp.76–77
     diagnostics!(ws); // pp.63,65
+    diagnostics!(wv50); // pp.79–80
+    diagnostics!(wv30); // p.77
+    diagnostics!(ws10); // pp.78,80–81
+    diagnostics!(vl10); // pp.43,46
     diagnostics!(signage); // webOS 3.2 p.63
     diagnostics!(six); // 110UM5K-B p.101
     diagnostics!(led); // webOS 4.0 LED p.70
@@ -388,6 +392,8 @@ fn timers() {
     slots!(m3204, "d 01 OK3F0203x", "e 01 OK3F0203x");
     slots!(m4214, "d 01 OK3F0203x", "e 01 OK3F0203x");
     slots!(ws, "d 01 OKF1040203x", "e 01 OKF1040203x");
+    // 47WV50 p.74 examples 1 and 2 (the manual prints lowercase hex).
+    slots!(wv50, "d 01 OKF1040203x", "e 01 OKF1040203x");
     slots!(led, "d 01 OK040203x", "e 01 OK040203x");
     // LG 110UM5K-B pp.115–116.
     slots!(six, "d 01 OK040203x", "e 01 OK040203x");
@@ -860,6 +866,10 @@ fn coverage_includes_every_record() {
         m4214,
         wv,
         ws,
+        wv50,
+        wv30,
+        ws10,
+        vl10,
         signage,
         signage_update,
         led,
@@ -879,4 +889,117 @@ fn coverage_includes_every_record() {
         pz61,
         px10
     );
+}
+
+#[test]
+fn older_monitor_signage() {
+    // 47WV50 p.74 example 3: Monday to Saturday, 02:03.
+    let entry = wv50::TimerOff {
+        repeat: 4,
+        hour: 2,
+        minute: 3,
+    };
+    vector(entry.write().unwrap(), "fe 01 04 02 03", "e 01 OK040203x");
+    // 47WV50 p.75 examples 1–3.
+    vector(
+        wv50::TimerInput { value: 0x60 }.write().unwrap(),
+        "fu 01 60",
+        "u 01 OK60x",
+    );
+    vector(
+        wv50::timer_input_at(Slot(1)).unwrap(),
+        "fu 01 F1 FF",
+        "u 01 OKF160x",
+    );
+    vector(
+        wv50::ChangeTimerInput {
+            slot: 0xF3,
+            port: 0x20,
+        }
+        .write()
+        .unwrap(),
+        "fu 01 F3 20",
+        "u 01 OKF320x",
+    );
+    // 47WV50 p.81 examples 1 and 2. Example 3 sends 70 for backlight 70,
+    // which exceeds the documented 00–64 hex range and is rejected.
+    assert_eq!(
+        vector(
+            wv50::brightness_at(Slot(1)).unwrap(),
+            "ss 01 F1 FF FF",
+            "s 01 OKF1071E46x"
+        )
+        .backlight,
+        70
+    );
+    vector(
+        wv50::delete_brightness(Delete::One(Slot(1))).unwrap(),
+        "ss 01 E1 FF FF",
+        "s 01 OKE1FFFFx",
+    );
+    assert!(
+        wv50::BrightnessSchedule {
+            hour: 7,
+            minute: 0x1e,
+            backlight: 0x70
+        }
+        .write()
+        .is_err()
+    );
+    // 47WV50 p.77, up to five priorities.
+    assert_eq!(
+        vector(
+            wv50::priorities(&[0x60, 0x70, 0x90, 0xc0, 0x91]).unwrap(),
+            "mj 01 60 70 90 C0 91",
+            "j 01 OK607090C091x"
+        ),
+        [0x60, 0x70, 0x90, 0xc0, 0x91]
+    );
+    assert!(wv50::priorities(&[0x60; 6]).is_err());
+    // 47WV50 p.82, fan speed limit 20D0 (8400).
+    let fan = vector(wv50::FanSpeed::read(), "sv 01 09 FF", "v 01 OK0920D0x");
+    assert_eq!(u16::from_be_bytes([fan.high, fan.low]), 8400);
+    assert!(wv50::FanSpeed::read().decode(1, b"v 01 OK0920D1x").is_err());
+    // 47WV50 p.73 and 47WV30 p.71: 00–14 is 2010–2030.
+    vector(
+        wv30::Date {
+            since_2010: 0x14,
+            month: 12,
+            day: 31,
+        }
+        .write()
+        .unwrap(),
+        "fa 01 14 0C 1F",
+        "a 01 OK140C1Fx",
+    );
+    assert!(
+        ws10::Date {
+            since_2010: 0x15,
+            month: 1,
+            day: 1
+        }
+        .write()
+        .is_err()
+    );
+    // 47WV30 p.72: fd is the on timer, fe the off timer, both read with FF.
+    assert_eq!(
+        vector(wv30::TimerOn::read(), "fd 01 FF", "d 01 OK061700x").repeat,
+        6
+    );
+    // 42/47/55WS10 p.76: four priorities.
+    assert_eq!(
+        vector(
+            ws10::priorities([0x60, 0x70, 0x90, 0xc0]).unwrap(),
+            "mj 01 60 70 90 C0",
+            "j 01 OK607090C0x"
+        ),
+        [0x60, 0x70, 0x90, 0xc0]
+    );
+    assert!(ws10::TileMode { value: 0x10 }.write().is_err());
+    // 47VL10 p.39: status may report 9 (DPM), which cannot be written.
+    assert_eq!(
+        vector(vl10::PowerStatus::read(), "ka 01 FF", "a 01 OK09x").value,
+        9
+    );
+    assert!(vl10::Power { value: 9 }.write().is_err());
 }
