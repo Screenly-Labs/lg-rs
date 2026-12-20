@@ -49,6 +49,14 @@ fn generations() {
         4
     );
     assert!(matches!(power.decode(3, b"3:NGx"), Err(Error::NegativeAck)));
+    // 3828VA0277Q (MU-60PZ12/15) p.52 prints the same example with an uppercase P;
+    // the command table and frame diagram use p. Abnormal state 3 is AC down (p.54).
+    let power = mu60::Power { value: 1 }.write().unwrap();
+    assert_eq!(power.baud(), 2400);
+    assert_eq!(power.encode(3).unwrap(), b"p 3 1\r");
+    assert_eq!(power.decode(3, b"3:OKx1x").unwrap().value, 1);
+    assert_eq!(vector(mu60::Abnormal::read(), "a 1 FF", "1:OKx3x").value, 3);
+    assert!(mu60::RemoteAdjustment { value: 0 }.write().is_err());
     // MT-42PZ40/41 pp.23–24, 42PX3RV p.36 and LK59 section p.8.
     assert_eq!(early_tv::Power::read().baud(), 115200);
     assert!(matches!(
@@ -1022,6 +1030,7 @@ fn coverage_includes_every_record() {
         m4210n,
         m4210c,
         m4212c,
+        mu60,
         mw71,
         pm1m,
         pz61,

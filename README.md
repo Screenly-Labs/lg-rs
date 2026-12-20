@@ -97,7 +97,7 @@ assert_eq!(info.model, None);
 - The per-command tables take precedence over summary ranges. For example webOS 3.2 lists 00–01 for power in the summary and adds 02 reboot on p.59. The 3.2 time-change examples reverse the start/end labels relative to the field table. The API uses numeric boundary selectors. The brightness schedule examples mix fd/sn/ss. The command definition and later guide use ss.
 - For 3.2 the ID text says 1000 but the hex range ends at FF, so that profile stops at 255. LED specifies 3E8 explicitly. Early plasma examples show single digits and leave padding and multi-digit IDs unclear. The codec uses decimal IDs and unpadded hex data there. The M-series tile ACK shows ID 00. Some M-series individual diagrams end requests with x, conflicting with the transmission section. The codec uses CR for transmission. Both fl and fI spellings of Power Saving are exposed.
 - Older M-series and plasma manuals: the M4210N, M4210C and M3202C tile tables list 00 and 12 through 44 (55 on M3202C) with the middle rows elided; the profiles accept column and row digits 1–4 (1–5) except 11. M4210N lists Set ID as decimal 1–255 on the menu and hex 0–64 on the wire, names Command 1 as k only and has no mc command although it prints IR codes. Its xb 01/06 and kb 01/07 both read RGB and the 1:1 aspect label is cut off. The M3202C summary gives ISM 00–10 and the detail lists 1, 2, 4, 8 and 10. Its fd diagram omits the space between hours and minutes while fe includes it. On M4210N, M4210C, M3202C, MW-71PY10 and RU-42PZ61, volume mute value 0 is mute on, so these profiles use `AudioEnabled`. U514A reverses it and uses `AudioMute`. MW-71PY10 shows the NG frame without data but lists NG codes. U514A prints an extra space after the data in kz, jq and jr. The split zoom tables in U514A, MW-71PY10 and RU-42PZ61 list 21, 24, 41, 42, 44, 45, 91 and 99, including “4 of 2” and “5 of 4”. The profiles accept 21–24, 41–45 and 91–99. RU-42PZ61 lists picture size 0–14 in the summary and “0 ~ 1E (or 20)” on p.41. The profile accepts 0–20. RU-42PX10 gives 0–14 in both places.
-- The MU-60PZ12/15 manual was only found in viewers that block automated reads (manualslib, usermanual.wiki, manualmachine), so no `mu60` profile is provided.
+- MU-60PZ12/15 (`mu60`, owner’s manual 3828VA0277Q from archive.org, pp.50–55) uses the same single-letter frame as `plasma` at 2400 baud. The p.51 summary lists abnormal state `a` 0–1 and PIP input `e` 0–1. The detail tables on p.54 define 0–3 (OK, fan alarm, 5V down, AC down) and 0–2 (AV, component, S-AV), which are used. `j` transmits only 1 (remote control adjustment mode) and acknowledges 0 or 1, so it is split into `RemoteAdjustment` (write 1) and `AdjustmentMode` (read). The p.52 power example types an uppercase `P` while the table and frame use `p`. The codec sends `p`.
 - Some manuals specify only “Data” for the response. The library retains ASCII serial/version and current network payloads, interprets elapsed counters as hex and handles packed hex fields for multi-byte ACKs. Confirm padding, field separators, schedule deletion replies, password echoes and downstream transfer data against the target. Lowercase x terminates a frame. Embedded x in free text is ambiguous. Reads are bounded to 4096 bytes.
 - The 2007–2009 US manuals (`lc7d`, `lg60`, `lh20`) state that the TV echoes each command and send the Set ID and data in lowercase. LC7D p.88 adds that CR LF follows the echo and the acknowledgement. These profiles skip a matching echo and leading CR LF, and never treat the x of an echoed `xb` as a terminator. The LC7D example prints a space after OK/NG and before x (`a 01 OK 01 x`), unlike its own format line, so both forms are accepted there. The TVs do not answer in standby. The 2006 `lc2d` manual documents no echo. Its `ke` data 01 mutes the sound, where LC7D and later use 01 for sound on.
 - The 2006–2009 US summaries differ from their detail pages. LC7D lists `kb` 0–9 but omits 6 in the detail table. LH20 lists `ku` 00–04 but defines 00–02. The `ma` acknowledgement returns five data bytes without the attribute byte. LG60 excludes the 32–52LG60 models from its RS-232C section.
@@ -129,6 +129,7 @@ Each serial table cell names a profile and manual page. Page numbers use the pri
 Profile | Source and family | Baud
 ---|---|---:
 `plasma` | [LG Plasma Monitor owner’s manual 3828VA0305D, MZ-42PZ13/17 and MT-42PZ15/17](https://gscs-b2c.lge.com/open/downloadFile?fileId=KROWM000031656.pdf) | 2400
+`mu60` | [LG Plasma Monitor owner’s manual 3828VA0277Q, MU-60PZ12/A/B/K/S and MU-60PZ15/A/B/K/S](https://archive.org/download/manualzilla-id-7251734/7251734.pdf) | 2400
 `early_tv` | [LG Plasma Monitor MT-42PZ40/41 owner’s manual](https://gscs-b2c.lge.com/open/downloadFile?fileId=KROWM000030497.pdf) | 115200
 `px` | [LG Plasma TV 42PX3RV/42PX4RV owner’s manual](https://gscs-b2c.lge.com/open/downloadFile?fileId=KROWM000106656.pdf) | 9600
 `pm1m` | [LG plasma monitor U514A, 42PM1M/42PM3MV/50PM1M (PDF pages)](https://archive.org/download/manualsonline-id-c62de028-3e27-41dd-9e30-ad8018517b9e/c62de028-3e27-41dd-9e30-ad8018517b9e.pdf) | 9600
@@ -204,10 +205,11 @@ Profile | Source and family | Baud
 
 Code | Operation | Profile and source page
 ---|---|---
+`a` | Abnormal | mu60 54
 `a` | FanAlarm | plasma 48
-`b` | Brightness | plasma 48
-`c` | Color | plasma 48
-`d` | Osd | plasma 48
+`b` | Brightness | plasma 48, mu60 53
+`c` | Color | plasma 48, mu60 53
+`d` | Osd | plasma 48, mu60 54
 `dd` | TileMode | m4224 43, m3204 59, m4214 56, wv 74, signage 64, led 71, webos2 45, webos3 50, sm5 69, m4210n 51, m4210c 53, m4212c 53, wv50 77, wv30 75, ws10 77, vl10 42, ls75 68, se3 82, lv35 65, bu50rg 125
 `de` | TileX | m4224 43, m3204 59, m4214 56, wv 75, m4210n 51, wv50 77, wv30 76, ws10 77, vl10 42, se3 83, lv35 65
 `df` | TileY | m4224 43, m3204 59, m4214 56, wv 75, m4210n 52, wv50 78, wv30 76, ws10 77, vl10 42, se3 83, lv35 65
@@ -230,7 +232,7 @@ Code | Operation | Profile and source page
 `dx` | PictureMode | m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 59, led 67, webos2 38, webos3 43, sm5 62, wv50 70, wv30 68, ws10 78, vl10 43, ls75 61, se3 75, lv35 57, bu50rg 121
 `dy` | SoundMode | m4224 43, m3204 59, m4214 56, wv 65, ws 55, signage 61, led 68, webos2 40, webos3 44, sm5 64, wv50 72, wv30 70, ws10 78, vl10 43, ls75 63, se3 77, lv35 59, bu50rg 122
 `dz` | TileStatus | wv 74, signage 65, led 72, webos2 45, webos3 50, sm5 69, wv50 77, wv30 75, ws10 76, ls75 68, se3 83, lv35 65, bu50rg 125
-`e` | PipInput | plasma 49
+`e` | PipInput | plasma 49, mu60 54
 `fI` | PowerSavingAlternate | m4224 69, m3204 85, m4214 82
 `fa` | Clock | m4224 43, m3204 59, m4214 56, m4212c 58
 `fa` | ClockMode | signage 61, led 68, webos2 40, webos3 44, sm5 64, bu50rg 123
@@ -269,8 +271,9 @@ Code | Operation | Profile and source page
 `fx` | Time | wv 71, ws 65, signage 61, led 68, webos2 40, webos3 44, sm5 64, wv50 73, wv30 72, ws10 81, ls75 63, se3 78, lv35 60, bu50rg 123
 `fy` | Serial number | m4224 72, m3204 86, m4214 83, wv 76, ws 65, signage 63, led 70, webos2 43, webos3 48, sm5 67, ls75 66, se3 81, lv35 63
 `fz` | Software version | m4224 73, m3204 87, m4214 84, wv 77, ws 65, signage 63, led 70, webos2 43, webos3 48, sm5 67, ls75 66, se3 81, lv35 63
-`i` | Input | plasma 47
-`j` | RemoteAdjustment | plasma 49
+`i` | Input | plasma 47, mu60 52
+`j` | AdjustmentMode | mu60 55
+`j` | RemoteAdjustment | plasma 49, mu60 55
 `jm` | RedGain | wv 66, ws 55, signage 63, led 70, webos2 44, webos3 48, sm5 68, wv50 80, wv30 78, ws10 75, ls75 67, se3 82, lv35 64, bu50rg 124
 `jn` | GreenGain | wv 66, ws 55, signage 63, led 70, webos2 44, webos3 49, sm5 68, wv50 80, wv30 78, ws10 75, ls75 67, se3 82, lv35 64, bu50rg 124
 `jo` | BlueGain | wv 66, ws 55, signage 63, led 70, webos2 44, webos3 49, sm5 68, wv50 80, wv30 78, ws10 75, ls75 67, se3 82, lv35 64, bu50rg 124
@@ -290,7 +293,7 @@ Code | Operation | Profile and source page
 `jx` | Read/change Set ID | led 86
 `jy` | GreenGain | m4210n 50, bx220 30, dx630 36, bx403b 36, bx501b 36, bx401c 36, dx540 34, rdjt90 30
 `jz` | BlueGain | m4210n 50, bx220 30, dx630 36, bx403b 36, bx501b 36, bx401c 36, dx540 34, rdjt90 30
-`k` | Contrast | plasma 47
+`k` | Contrast | plasma 47, mu60 53
 `k$` | Blue | early_tv 27, px 39, dvr 137, pm1m 37, pz61 40
 `k$` | BlueMax3C | lb 100
 `k$` | BlueMax50 | lb 100
@@ -331,7 +334,7 @@ Code | Operation | Profile and source page
 `kx` | Freeze | signage 73, led 79, webos2 53, webos3 59, bu50rg 130
 `ky` | PipInput | early_tv 27, px 39, dvr 137, mw71 36, pz61 40
 `kz` | Abnormal | early_tv 27, px 39, lb 101, m4224 43, m3204 59, m4214 56, ws 55, m4210c 51, m4212c 51, mw71 36, pm1m 38, pz61 40, ws10 74, vl10 41
-`m` | PictureVisible | plasma 47
+`m` | PictureVisible | plasma 47, mu60 52
 `ma` | AnalogTune | lk 115
 `ma` | Channel | px 40, pz61 41
 `ma` | DigitalTune | lk 115
@@ -356,10 +359,10 @@ Code | Operation | Profile and source page
 `np` | EnergySaving | bg630 63, pw1000 119, bx327 35, bx403b 36, cf3dat 47
 `nr` | MonitorOut | bg630 64
 `ns` | PictureMode | bg630 64, cf3dat 47
-`p` | Power | plasma 46
-`p` | PowerSource | plasma 46
-`r` | Aspect | plasma 47
-`s` | Sharpness | plasma 48
+`p` | Power | plasma 46, mu60 52
+`p` | PowerSource | plasma 46, mu60 52
+`r` | Aspect | plasma 47, mu60 52
+`s` | Sharpness | plasma 48, mu60 53
 `sd` | DaylightEnd | signage 68, led 75, webos2 47, webos3 53, sm5 71, ls75 70, bu50rg 127
 `sd` | DaylightOff | signage 68, led 75, webos2 47, webos3 53, sm5 71, ls75 70, bu50rg 127
 `sd` | DaylightSaving | signage 68, led 75, webos2 47, webos3 53, sm5 71, ls75 70, bu50rg 127
@@ -443,7 +446,7 @@ Code | Operation | Profile and source page
 `sx` | RedOffset | signage 64, led 71, webos2 44, webos3 49, sm5 68, ls75 67, bu50rg 125
 `sy` | GreenOffset | signage 64, led 71, webos2 44, webos3 49, sm5 68, ls75 67, bu50rg 125
 `sz` | BlueOffset | signage 64, led 71, webos2 44, webos3 49, sm5 68, ls75 67, bu50rg 125
-`t` | Tint | plasma 48
+`t` | Tint | plasma 48, mu60 53
 `ta` | Pivot | webos2 50, webos3 56
 `tg` | ContentSync | signage 71, led 77, webos2 50, webos3 56, sm5 74, bu50rg 129
 `th` | OsdRotation | signage 70, led 76, webos2 49, webos3 55, sm5 73, bu50rg 128
@@ -453,10 +456,10 @@ Code | Operation | Profile and source page
 `tp` | RemoteLock | signage 66, led 73, webos2 47, webos3 52, sm5 71, ls75 69, bu50rg 126
 `tr` | PowerOnStatus | signage 70, led 76, webos2 49, webos3 55, sm5 73, bu50rg 128
 `tz` | ScreenFaultDetection | signage 67, led 88, webos2 47, webos3 53, sm5 71, ls75 70
-`u` | PipSound | plasma 49
-`v` | Volume | plasma 47
-`w` | AudioEnabled | plasma 47
-`x` | PipPosition | plasma 49
+`u` | PipSound | plasma 49, mu60 55
+`v` | Volume | plasma 47, mu60 53
+`w` | AudioEnabled | plasma 47, mu60 52
+`x` | PipPosition | plasma 49, mu60 55
 `xb` | ExternalInput | px 41, dvr 138, m4224 44, m3204 60, m4214 57, lc2d 59, lc7d 91, m4210n 54, m4212c 65, vl10 46, bx220 30, an110 40, dx630 36, bx327 35, bx403b 36, bx501b 36, bx401c 36, dx540 34, rdjt90 30, cf3dat 47
 `xb` | Input | lb 102, lk 116, lw 153, ln 10, tv 11, oled 35, wv 68, ws 68, signage 59, signage_update 60, led 66, uh 92, lg60 132, lh20 113, webos2 38, webos3 42, sm5 62, wv50 70, wv30 68, ws10 83, ls75 61, se3 75, lv35 57, bu50rg 121, bg630 63, bf60 18, au810 18, pw1000 119
 `xb` | SiApp | bu50rg 121
@@ -477,7 +480,7 @@ Code | Operation | Profile and source page
 `xv` | ThreeDViewpoint | lw 154, tv 11, cf3dat 48
 `xy` | ExternalPipInput | px 41, dvr 138
 `xy` | PipInput | lb 102
-`z` | Pip | plasma 49
+`z` | Pip | plasma 49, mu60 54
 
 ### M3800S/M2900S command reference
 
