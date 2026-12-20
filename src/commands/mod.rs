@@ -190,6 +190,7 @@ pub mod lc7d;
 pub mod led;
 pub mod lg60;
 pub mod lh20;
+pub mod mu60;
 pub mod mw71;
 pub mod oled;
 pub mod plasma;
