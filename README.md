@@ -99,6 +99,7 @@ assert_eq!(info.model, None);
 - Some manuals specify only “Data” for the response. The library retains ASCII serial/version and current network payloads, interprets elapsed counters as hex and handles packed hex fields for multi-byte ACKs. Confirm padding, field separators, schedule deletion replies, password echoes and downstream transfer data against the target. Lowercase x terminates a frame. Embedded x in free text is ambiguous. Reads are bounded to 4096 bytes.
 - The 2007–2009 US manuals (`lc7d`, `lg60`, `lh20`) state that the TV echoes each command and send the Set ID and data in lowercase. LC7D p.88 adds that CR LF follows the echo and the acknowledgement. These profiles skip a matching echo and leading CR LF, and never treat the x of an echoed `xb` as a terminator. The LC7D example prints a space after OK/NG and before x (`a 01 OK 01 x`), unlike its own format line, so both forms are accepted there. The TVs do not answer in standby. The 2006 `lc2d` manual documents no echo. Its `ke` data 01 mutes the sound, where LC7D and later use 01 for sound on.
 - The 2006–2009 US summaries differ from their detail pages. LC7D lists `kb` 0–9 but omits 6 in the detail table. LH20 lists `ku` 00–04 but defines 00–02. The `ma` acknowledgement returns five data bytes without the attribute byte. LG60 excludes the 32–52LG60 models from its RS-232C section.
+- M3800S/M2900S (`m3800`) use a separate frame, `j`, Set ID, operation letter, three decimal digits and CR, with a bare `OK`/`NG` reply and no status reads (viewer pp.24–30). The manual gives the Set ID range as 00–99 without an example. The codec sends two decimal digits. Unlike the other manuals it specifies a straight cable. The protocol pages are labelled A1–A6 and then A11.
 - Check the model’s supported tile dimensions, number of fail-over inputs, calendar constraints, tuning region and available keys. A valid field encoding cannot establish those runtime limits. Some models implement only a subset of FF queries. No automatic fallback writes are attempted.
 
 ## Testing
@@ -126,6 +127,7 @@ Profile | Source and family | Baud
 `tv` | [LG LK59/LK61/LK62 MFL70380002, External Control Device Setup (section pages)](https://gscs-b2c.lge.com/open/downloadFile?fileId=JinguFbudRE6ET9fbc8OsQ) | 9600
 `commercial_tv` | [LG LED TV MFL71697902 (2022 revision)](https://gscs-b2c.lge.com/open/downloadFile?fileId=VGVzPw9pazQvO2H6NCtIA) | 9600
 `oled` | [LG OLED TV Safety and Reference MFL72107202 (2024)](https://gscs-b2c.lge.com/open/downloadFile?fileId=nzKZU7xsxNxjHyQj5WjA) | 9600
+`m3800` | [LG M3800S/M2900S owner’s manual (viewer pages)](https://www.manualsdir.com/manuals/162890/lg-m3800s-m2900s.html?page=24), separate `j`-frame codec | 9600
 `m4224` | [LG Monitor Signage M4224C/F owner’s manual (PDF pages)](https://gscs-b2c.lge.com/downloadFile?fileId=KROWM000336852.pdf) | 9600
 `m3204` | [LG Monitor Signage M3204C/M4716C owner’s manual (PDF pages)](https://gscs-b2c.lge.com/downloadFile?fileId=KROWM000347266.pdf) | 9600
 `m4214` | [LG Monitor Signage M4214C owner’s manual (PDF pages)](https://gscs-b2c.lge.com/downloadFile?fileId=KROWM000266292.pdf) | 9600
@@ -395,6 +397,21 @@ Code | Operation | Profile and source page
 `xy` | ExternalPipInput | px 41, dvr 138
 `xy` | PipInput | lb 102
 `z` | Pip | plasma 49
+
+### M3800S/M2900S command reference
+
+All rows use the `m3800::Command` codec. Data is three decimal digits.
+
+Letter | Operation | Data | Viewer page
+---|---|---|---
+`k` | Power | 000 off, 001 on | 27
+`l` | Source | 000 RGB, 001 DVI | 27
+`m` | Brightness | 000–100 | 28
+`n` | Contrast | 000–100 | 28
+`p` | ColorTemperature | 000 normal, 001 cool, 002 warm, 003 user | 29
+`q` | Resolution | 000 1366×768, 001 1360×768, 002 1024×768 | 29
+`r` | Zoom | 000 normal, 001 zoom, 002 full | 30
+`s` | AutoAdjust | 000 | 30
 
 ### LAN command reference
 
