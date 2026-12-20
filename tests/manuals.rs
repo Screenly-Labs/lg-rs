@@ -838,6 +838,112 @@ fn older_monitors_and_plasma() {
 }
 
 #[test]
+fn pre_webos_signage() {
+    macro_rules! seven {
+        ($m:ident) => {
+            // Off/On Timer examples 1–3 and On Timer Input example 2.
+            let off = $m::TimerOff {
+                repeat: 0x04,
+                hour: 0x02,
+                minute: 0x03,
+            };
+            assert_eq!(
+                vector(off.write().unwrap(), "fe 01 04 02 03", "e 01 OK040203x"),
+                off
+            );
+            vector(
+                $m::timer_on_at(Slot(1)).unwrap(),
+                "fd 01 F1 FF FF",
+                "d 01 OK040203x",
+            );
+            vector(
+                $m::delete_timer_off(Delete::One(Slot(1))).unwrap(),
+                "fe 01 E1 FF FF",
+                "e 01 OKE1FFFFx",
+            );
+            assert!($m::timer_on_at(Slot(8)).is_err());
+            assert_eq!(
+                vector(
+                    $m::timer_input_at(Slot(1)).unwrap(),
+                    "fu 01 F1 FF",
+                    "u 01 OKF190x"
+                ),
+                [0xF1, 0x90]
+            );
+        };
+    }
+    seven!(ls75);
+    seven!(se3);
+    seven!(lv35);
+    // LS75A PDF pp.60–70: Set ID up to 3E8, year 04 = 2014, fu 01 90,
+    // sd 01 01 ff ff ff ff, columns before rows.
+    assert_eq!(ls75::Power::read().encode(1000).unwrap(), b"ka 3E8 FF\r");
+    assert!(ls75::Power::read().encode(1001).is_err());
+    vector(
+        ls75::Date {
+            since_2010: 0x04,
+            month: 1,
+            day: 1,
+        }
+        .write()
+        .unwrap(),
+        "fa 01 04 01 01",
+        "a 01 OK040101x",
+    );
+    assert!(
+        ls75::Date {
+            since_2010: 0x03,
+            month: 1,
+            day: 1
+        }
+        .write()
+        .is_err()
+    );
+    vector(
+        ls75::TimerInput { value: 0x90 }.write().unwrap(),
+        "fu 01 90",
+        "u 01 OK90x",
+    );
+    vector(
+        ls75::DaylightStart::read(),
+        "sd 01 01 FF FF FF FF",
+        "d 01 OK0103020002x",
+    );
+    assert_eq!(ls75::TileMode::grid(3, 2).unwrap().columns_rows, 0x32);
+    // SE3KB PDF pp.80–82 and LV35A p.62: fu 01 60, rows before columns.
+    vector(
+        se3::TimerInput { value: 0x60 }.write().unwrap(),
+        "fu 01 60",
+        "u 01 OK60x",
+    );
+    vector(
+        lv35::TimerInput { value: 0x60 }.write().unwrap(),
+        "fu 01 60",
+        "u 01 OK60x",
+    );
+    assert_eq!(se3::TileMode::grid(3, 2).unwrap().rows_columns, 0x23);
+    assert_eq!(lv35::TileMode::grid(3, 2).unwrap().rows_columns, 0x23);
+    assert!(
+        se3::Date {
+            since_2010: 0x15,
+            month: 1,
+            day: 1
+        }
+        .write()
+        .is_err()
+    );
+    assert!(
+        lv35::Date {
+            since_2010: 0x1E,
+            month: 1,
+            day: 1
+        }
+        .write()
+        .is_ok()
+    );
+}
+
+#[test]
 fn coverage_includes_every_record() {
     let readme = include_str!("../README.md");
     macro_rules! check {
@@ -887,7 +993,10 @@ fn coverage_includes_every_record() {
         mw71,
         pm1m,
         pz61,
-        px10
+        px10,
+        ls75,
+        se3,
+        lv35
     );
 }
 
