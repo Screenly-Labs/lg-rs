@@ -86,7 +86,7 @@ Path | Scope | Notes
 ---|---|---
 TCP 9761 Set-ID frames | All webOS Signage | Power on while off requires PM Mode “Network Ready” (4.0 and later, `PmMode` / `sn 0C`). Start-up takes several seconds. `ka 02` reboots.
 Wake-on-LAN | Wired port, all webOS Signage | Enable it first. Up to 3.0 it is in the installer menu, from 3.2 in General → Power or `fw`. `wol::wake` sends the magic packet.
-SNMP v2c, UDP 161 | webOS Signage | Community `lgecommer`. `management::Control` lists objects `1.3.6.1.4.1.7824.300.3.1`–`.23`. Writing `0` to Power turns the display off. SNMP cannot turn it on again.
+SNMP v2c, UDP 161 | webOS Signage | Community `lgecommer`. `management::Control` lists objects `1.3.6.1.4.1.7824.300.3.1`–`.23`; GET and SET address the scalar instance, so append `.0` (`...300.3.1.0`). Values are 0–32 octets. Writing `0` to Power turns the display off. SNMP cannot turn it on again.
 Port Control | 3.2 and later | Block unneeded ports. 3.2 needs firmware 04.03.10 and 4.0 needs 04.02.05. `platform::RESERVED_PORTS` lists the ports built-in services use.
 
 `platform::Platform::for_model` maps a model name to its generation (1.0 through 24) and `profile_for_model` returns the profile written for that series or the closest generation profile. The series list is known members, not a complete catalogue. Generation 4.1 maps to `uh5f` and 6.x to `six`. Generations 22, 23 and 24 have no dedicated serial profile yet, so they also map to `six`; see the webOS Signage 6.1 and later bullet under Scope. Read values with `FF` before relying on writes there.

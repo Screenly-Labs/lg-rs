@@ -96,8 +96,12 @@ impl Monitor<std::net::TcpStream> {
     /// for example `(ip, lg_rs::platform::CONTROL_PORT)`.
     /// The service takes the same frames as RS-232C, so every profile in
     /// [`commands`] works over it. Pass the Set ID shown in the display's
-    /// General menu, 1 to 1000. Each attempt, read and write is bounded by
-    /// `timeout`. A display in PM Mode “Network Ready” (webOS Signage 4.0
+    /// General menu, 1 to 1000. Each connection attempt and each socket
+    /// read or write is bounded by `timeout`, so a reply that trickles in
+    /// can take longer than `timeout` in total. After a timeout or framing
+    /// error, drop the connection and reconnect before retrying. A late
+    /// acknowledgement would otherwise be read as the reply to the next
+    /// request. A display in PM Mode “Network Ready” (webOS Signage 4.0
     /// and later) still accepts power on while off and takes several seconds
     /// to start. Older displays need Wake-on-LAN instead, see [`wol`].
     pub fn connect(
