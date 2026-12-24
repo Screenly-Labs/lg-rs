@@ -204,7 +204,6 @@ impl Platform {
             "LS75A" => "ls75",
             "SM5B" | "SM5KB" | "SM3B" => "sm5",
             "SM5C" => "webos3",
-            "XF3C" | "XS2C" => "wv50",
             "UH5J" => "uh",
             _ => return Self::for_model(model).map(Self::nearest_profile),
         };
@@ -354,6 +353,9 @@ mod tests {
     fn profiles() {
         assert_eq!(Platform::profile_for_model("55SM5KB"), Some("sm5"));
         assert_eq!(Platform::profile_for_model("49LS75A"), Some("ls75"));
+        // No public source ties these series to the 47WV50 command set.
+        assert_eq!(Platform::profile_for_model("55XS2C"), Some("ls75"));
+        assert_eq!(Platform::profile_for_model("49XF3C-B"), Some("ls75"));
         assert_eq!(Platform::profile_for_model("65UH5J-H"), Some("uh"));
         assert_eq!(Platform::profile_for_model("55UH5F-H"), Some("uh5f"));
         assert_eq!(Platform::profile_for_model("49UM3DF"), Some("uh5f"));
