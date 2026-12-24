@@ -2,6 +2,7 @@
 pub mod commands;
 pub mod management;
 pub mod network;
+pub mod platform;
 pub mod protocol;
 pub mod udap;
 use std::io::{self, Read, Write};
