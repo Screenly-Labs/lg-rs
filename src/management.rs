@@ -190,9 +190,9 @@ pub enum Control {
 
 impl Control {
     /// Every object in OID order.
-    pub const ALL: [Self; 23] = {
+    pub const ALL: &'static [Self] = {
         use Control::*;
-        [
+        &[
             Power,
             InputSelect,
             AspectRatio,
@@ -250,9 +250,9 @@ impl Control {
     pub fn readable(self) -> bool {
         !matches!(self, Self::Power | Self::Key)
     }
-    /// Check a SET value and return it unchanged.
+    /// Check a SET value (0 to 32 octets) and return it unchanged.
     pub fn value(self, value: &[u8]) -> Result<&[u8]> {
-        if value.is_empty() || value.len() > Self::MAX_LEN {
+        if value.len() > Self::MAX_LEN {
             return Err(Error::InvalidField("value"));
         }
         Ok(value)
@@ -309,7 +309,8 @@ mod tests {
         use Control::*;
         assert_eq!(Power.dotted(), "1.3.6.1.4.1.7824.300.3.1");
         assert_eq!(Key.oid(), [1, 3, 6, 1, 4, 1, 7824, 300, 3, 23]);
-        for c in Control::ALL {
+        assert_eq!(Control::ALL.len(), 23);
+        for &c in Control::ALL {
             assert_eq!(Control::from_oid(&c.oid()), Some(c));
             let mut instance = c.oid().to_vec();
             instance.push(0);
@@ -327,7 +328,15 @@ mod tests {
         assert_eq!(Power.value(Control::POWER_OFF).unwrap(), b"0");
         assert!(VolumeControl.value(&[b'1'; 32]).is_ok());
         assert!(VolumeControl.value(&[b'1'; 33]).is_err());
-        assert!(VolumeControl.value(b"").is_err());
+        assert_eq!(VolumeControl.value(b"").unwrap(), b"");
+        assert_eq!(Brightness.parse(Binding::Octets(b"")).unwrap(), b"");
+        assert_eq!(
+            Brightness
+                .parse(Binding::Octets(&[b'1'; 32]))
+                .unwrap()
+                .len(),
+            32
+        );
         assert!(!Power.readable() && !Key.readable() && Brightness.readable());
         assert_eq!(Brightness.parse(Binding::Octets(b"50")).unwrap(), b"50");
         assert!(matches!(

@@ -110,7 +110,7 @@ fn split(model: &str) -> (Option<u16>, String) {
 
 impl Platform {
     /// Every generation, oldest first.
-    pub const ALL: [Self; 11] = [
+    pub const ALL: &'static [Self] = &[
         Self::V1_0,
         Self::V2_0,
         Self::V3_0,
@@ -170,7 +170,7 @@ impl Platform {
         if series.is_empty() {
             return None;
         }
-        Self::ALL.into_iter().find(|p| {
+        Self::ALL.iter().copied().find(|p| {
             p.table().iter().any(|s| {
                 s.code == series
                     && (s.sizes.is_empty() || size.is_some_and(|n| s.sizes.contains(&n)))
