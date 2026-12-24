@@ -65,11 +65,44 @@ assert_eq!(Command::Volume(15).line()?, "VOLUME_CONTROL 15");
 # Ok::<(), lg_rs::Error>(())
 ```
 
-The IP guide lists power off only. It discusses Wake on LAN separately. The serial `sn 80/81/82` operations configure wired networking. They do not establish a port for serial-over-TCP. No other LG LAN endpoint, encryption or authentication protocol is assumed.
+The IP guide lists power off only. It discusses Wake on LAN separately. The serial `sn 80/81/82` operations configure wired networking. No LG encryption or authentication protocol is assumed.
+
+### webOS Signage over the network
+
+webOS Signage displays accept the RS-232C Set-ID frames on TCP **9761** (`platform::CONTROL_PORT`), so every serial profile also works over Ethernet or Wi-Fi. `Monitor::connect` opens the connection with bounded timeouts. Pass the Set ID from the display's General menu. The service is unauthenticated. Block it with Port Control or a firewall where it is not needed.
+
+```rust,no_run
+use lg_rs::{Monitor, commands::six, platform::{CONTROL_PORT, Platform}};
+use std::time::Duration;
+
+let platform = Platform::for_model("55UH5N-E").unwrap();
+assert_eq!(platform.nearest_profile(), "six");
+let mut display = Monitor::connect(("192.0.2.10", CONTROL_PORT), Duration::from_secs(3), 1)?;
+display.execute(six::Power { state: 0x01 }.write()?)?;
+# Ok::<(), lg_rs::Error>(())
+```
+
+Path | Scope | Notes
+---|---|---
+TCP 9761 Set-ID frames | All webOS Signage | Power on while off requires PM Mode “Network Ready” (4.0 and later, `PmMode` / `sn 0C`). Start-up takes several seconds. `ka 02` reboots.
+Wake-on-LAN | Wired port, all webOS Signage | Enable it first. Up to 3.0 it is in the installer menu, from 3.2 in General → Power or `fw`. `wol::wake` sends the magic packet.
+SNMP v2c, UDP 161 | webOS Signage | Community `lgecommer`. `management::Control` lists objects `1.3.6.1.4.1.7824.300.3.1`–`.23`. Writing `0` to Power turns the display off. SNMP cannot turn it on again.
+Port Control | 3.2 and later | Block unneeded ports. 3.2 needs firmware 04.03.10 and 4.0 needs 04.02.05. `platform::RESERVED_PORTS` lists the ports built-in services use.
+
+`platform::Platform::for_model` maps a model name to its generation (1.0 through 24) and `profile_for_model` returns the profile written for that series or the closest generation profile. The series list is known members, not a complete catalogue. Generations 22, 23 and 24 have no dedicated serial profile yet, so they map to `six`. Read values with `FF` before relying on writes there.
+
+```rust
+use lg_rs::management::Control;
+assert_eq!(Control::Power.dotted(), "1.3.6.1.4.1.7824.300.3.1");
+assert_eq!(Control::Power.value(Control::POWER_OFF)?, b"0");
+let packet = lg_rs::wol::magic_packet(lg_rs::wol::parse_mac("a8:23:fe:01:02:03")?);
+assert_eq!(packet.len(), 102);
+# Ok::<(), lg_rs::Error>(())
+```
 
 ## Device information and monitoring
 
-These codecs implement the cited specifications without hardware testing. Supply a webOS TV app bridge or an SNMP receiver. Neither interface establishes a remote command channel.
+These codecs implement the cited specifications without hardware testing. Supply a webOS TV app bridge or an SNMP receiver. For SNMP control objects see webOS Signage over the network.
 
 Interface | Operation | Source and scope
 --- | --- | ---
@@ -93,7 +126,7 @@ assert_eq!(info.model, None);
 
 ## Scope and unresolved documentation
 
-- Coverage is bounded by the cited manuals. No complete LG model-to-command registry, universal LAN protocol or comprehensive list of regional firmware changes was found. Projector profiles (`bx220`, `bg630`, `an110`, `dx630`, `bf60`, `au810`, `pw1000`, `bu50rg`, `bd430`, `rlja20`, `bx327`, `bx403b`, `bx501b`, `bx401c`, `dx540`, `rdjt90`, `cf3dat`, `bx286`, `bs254`, `be320`) cover only the projectors named in their cited manuals and the commands in those manuals’ RS-232C sections; other projector models and projector functions remain outside the verified source set, as do later webOS revisions, unlisted models, proprietary service operations and consumer app APIs.
+- Coverage is bounded by the cited manuals. No complete LG model-to-command registry, universal LAN protocol or comprehensive list of regional firmware changes was found. `platform` maps webOS Signage series to generations and profiles, not individual commands. Projector profiles (`bx220`, `bg630`, `an110`, `dx630`, `bf60`, `au810`, `pw1000`, `bu50rg`, `bd430`, `rlja20`, `bx327`, `bx403b`, `bx501b`, `bx401c`, `dx540`, `rdjt90`, `cf3dat`, `bx286`, `bs254`, `be320`) cover only the projectors named in their cited manuals and the commands in those manuals’ RS-232C sections; other projector models and projector functions remain outside the verified source set, as do later webOS revisions, unlisted models, proprietary service operations and consumer app APIs.
 - The per-command tables take precedence over summary ranges. For example webOS 3.2 lists 00–01 for power in the summary and adds 02 reboot on p.59. The 3.2 time-change examples reverse the start/end labels relative to the field table. The API uses numeric boundary selectors. The brightness schedule examples mix fd/sn/ss. The command definition and later guide use ss.
 - For 3.2 the ID text says 1000 but the hex range ends at FF, so that profile stops at 255. LED specifies 3E8 explicitly. Early plasma examples show single digits and leave padding and multi-digit IDs unclear. The codec uses decimal IDs and unpadded hex data there. The M-series tile ACK shows ID 00. Some M-series individual diagrams end requests with x, conflicting with the transmission section. The codec uses CR for transmission. Both fl and fI spellings of Power Saving are exposed.
 - Older M-series and plasma manuals: the M4210N, M4210C and M3202C tile tables list 00 and 12 through 44 (55 on M3202C) with the middle rows elided; the profiles accept column and row digits 1–4 (1–5) except 11. M4210N lists Set ID as decimal 1–255 on the menu and hex 0–64 on the wire, names Command 1 as k only and has no mc command although it prints IR codes. Its xb 01/06 and kb 01/07 both read RGB and the 1:1 aspect label is cut off. The M3202C summary gives ISM 00–10 and the detail lists 1, 2, 4, 8 and 10. Its fd diagram omits the space between hours and minutes while fe includes it. On M4210N, M4210C, M3202C, MW-71PY10 and RU-42PZ61, volume mute value 0 is mute on, so these profiles use `AudioEnabled`. U514A reverses it and uses `AudioMute`. MW-71PY10 shows the NG frame without data but lists NG codes. U514A prints an extra space after the data in kz, jq and jr. The split zoom tables in U514A, MW-71PY10 and RU-42PZ61 list 21, 24, 41, 42, 44, 45, 91 and 99, including “4 of 2” and “5 of 4”. The profiles accept 21–24, 41–45 and 91–99. RU-42PZ61 lists picture size 0–14 in the summary and “0 ~ 1E (or 20)” on p.41. The profile accepts 0–20. RU-42PX10 gives 0–14 in both places.
@@ -121,7 +154,7 @@ assert_eq!(info.model, None);
 
 ## Testing
 
-Run `cargo test --locked --all-features` and `cargo test --locked --no-default-features`. The record tables in `src/commands` pair each type with a source page and fixture. `tests/manuals.rs` exercises additional manual examples through a fake duplex stream. The network tests use a fake line session.
+Run `cargo test --locked --all-features` and `cargo test --locked --no-default-features`. The record tables in `src/commands` pair each type with a source page and fixture. `tests/manuals.rs` exercises additional manual examples through a fake duplex stream. The network tests use a fake line session. `tests/tcp.rs` runs Set-ID frames over a local TCP listener.
 
 ## Coverage and manual index
 
@@ -912,7 +945,7 @@ Page 30 illustrates an event with a command URL. The codec uses the event endpoi
 
 ### Missing network specifications
 
-No published LG command table was verified for encrypted IP Control, general signage RS-232 over TCP 9761 or a signage SNMP MIB. SuperSign trap decoding does not define SNMP polling. The [6.x guide](https://cdn.assetserver.net/_assets/lg/pdf/110um5kb-use.pdf) lists SNMP 2.0 on p.23 and Crestron Connected on pp.50–51 (V1 default port 41794 and IP ID 3–254). It does not define Crestron messages. The [webOS Signage developer portal](https://webossignage.developer.lge.com/) requires partner credentials for SCAP documentation.
+No published LG command table was verified for encrypted IP Control. The signage SNMP control objects define names and access, not value formats, apart from power off. The [6.x guide](https://cdn.assetserver.net/_assets/lg/pdf/110um5kb-use.pdf) lists SNMP 2.0 on p.23 and Crestron Connected on pp.50–51 (V1 default port 41794 and IP ID 3–254). It does not define Crestron messages.
 
 ## Additional owner’s manuals
 
