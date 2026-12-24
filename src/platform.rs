@@ -179,15 +179,19 @@ impl Platform {
     }
 
     /// The `commands` module whose command set is closest to this generation.
-    /// From 22 onward this is the newest available guide (`six`) and is
-    /// unverified. Read a value with `FF` before relying on a write.
+    /// 6.1 (UL3Q/UL5Q) lists the same commands as `six`. 23 (EW5P) lists
+    /// them without `sn 52` and the HDMI4 Input Manager, which was checked
+    /// against the command list only. 22 and 24 have no public command table
+    /// yet, so `six` is a guess there. Read a value with `FF` before relying
+    /// on a write.
     pub fn nearest_profile(self) -> &'static str {
         match self {
             Self::V1_0 => "ls75",
             Self::V2_0 => "webos2",
             Self::V3_0 => "webos3",
             Self::V3_2 => "signage",
-            Self::V4_0 | Self::V4_1 => "led",
+            Self::V4_0 => "led",
+            Self::V4_1 => "uh5f",
             Self::V6_0 | Self::V6_1 | Self::V22 | Self::V23 | Self::V24 => "six",
         }
     }
@@ -351,7 +355,10 @@ mod tests {
         assert_eq!(Platform::profile_for_model("55SM5KB"), Some("sm5"));
         assert_eq!(Platform::profile_for_model("49LS75A"), Some("ls75"));
         assert_eq!(Platform::profile_for_model("65UH5J-H"), Some("uh"));
-        assert_eq!(Platform::profile_for_model("55UH5F-H"), Some("led"));
+        assert_eq!(Platform::profile_for_model("55UH5F-H"), Some("uh5f"));
+        assert_eq!(Platform::profile_for_model("49UM3DF"), Some("uh5f"));
+        assert_eq!(Platform::profile_for_model("LAA015F"), Some("led"));
+        assert_eq!(Platform::profile_for_model("55UL3Q-E"), Some("six"));
         assert_eq!(Platform::profile_for_model("55SM5D"), Some("signage"));
         assert_eq!(Platform::profile_for_model("75UH5C"), Some("webos2"));
         assert_eq!(Platform::profile_for_model("65UP5Q"), Some("six"));
