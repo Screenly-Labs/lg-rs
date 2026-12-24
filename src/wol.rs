@@ -28,24 +28,31 @@ pub fn magic_packet(mac: [u8; 6]) -> [u8; 102] {
 }
 
 /// Parse `AA:BB:CC:DD:EE:FF`, `AA-BB-CC-DD-EE-FF` or `AABBCCDDEEFF`.
+/// Surrounding whitespace is ignored. Anything else, including mixed
+/// separators, signs or groups that are not two hex digits, is rejected.
 pub fn parse_mac(text: &str) -> Result<[u8; 6]> {
-    let hex: String = text
-        .trim()
-        .chars()
-        .filter(|c| !matches!(c, ':' | '-'))
-        .collect();
-    let separators = text.trim().len() - hex.len();
-    if hex.len() != 12 || !(separators == 0 || separators == 5) {
-        return Err(Error::InvalidField("mac"));
-    }
+    let bad = || Error::InvalidField("mac");
+    let text = text.trim().as_bytes();
+    let groups: Vec<&[u8]> = match text.len() {
+        12 => text.chunks(2).collect(),
+        17 => {
+            let sep = text[2];
+            if !matches!(sep, b':' | b'-') {
+                return Err(bad());
+            }
+            let groups: Vec<&[u8]> = text.split(|&b| b == sep).collect();
+            if groups.len() != 6 {
+                return Err(bad());
+            }
+            groups
+        }
+        _ => return Err(bad()),
+    };
     let mut mac = [0; 6];
-    for (i, b) in mac.iter_mut().enumerate() {
-        *b = u8::from_str_radix(
-            hex.get(2 * i..2 * i + 2)
-                .ok_or(Error::InvalidField("mac"))?,
-            16,
-        )
-        .map_err(|_| Error::InvalidField("mac"))?;
+    for (b, g) in mac.iter_mut().zip(&groups) {
+        let &[hi, lo] = *g else { return Err(bad()) };
+        let digit = |c: u8| (c as char).to_digit(16).ok_or_else(bad);
+        *b = (digit(hi)? * 16 + digit(lo)?) as u8;
     }
     Ok(mac)
 }
@@ -89,6 +96,14 @@ mod tests {
             "01:02:03:04:05",
             "01:02:03:04:05:06:07",
             "0g:02:03:04:05:06",
+            ":::::010203040506",
+            "+1:02:03:04:05:06",
+            "01:02-03:04:05:06",
+            "01-02-03-04-05:06",
+            "1:02:03:04:05:066",
+            "01::02:03:04:05:6",
+            "+10203040506",
+            "01 02 03 04 05 06",
             "01:0203:04:05:06",
             "é1:02:03:04:05:0",
         ] {
