@@ -241,6 +241,7 @@ pub mod se3;
 pub mod signage_update;
 pub mod sm5;
 pub mod uh;
+pub mod uh5f;
 pub mod un;
 pub mod un560_tlt;
 pub mod ur;

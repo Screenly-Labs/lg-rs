@@ -2,8 +2,10 @@
 pub mod commands;
 pub mod management;
 pub mod network;
+pub mod platform;
 pub mod protocol;
 pub mod udap;
+pub mod wol;
 use std::io::{self, Read, Write};
 
 /// A duplex byte stream. Implementations should enforce finite I/O timeouts.
@@ -86,6 +88,45 @@ impl Monitor<Box<dyn serialport::SerialPort>> {
             .timeout(timeout)
             .open()?;
         Self::addressed(port, id)
+    }
+}
+
+impl Monitor<std::net::TcpStream> {
+    /// Connect to the Set-ID command service of a networked signage display,
+    /// for example `(ip, lg_rs::platform::CONTROL_PORT)`.
+    /// The service takes the same frames as RS-232C, so every profile in
+    /// [`commands`] works over it. Pass the Set ID shown in the display's
+    /// General menu, 1 to 1000. Each connection attempt and each socket
+    /// read or write is bounded by `timeout`, so a reply that trickles in
+    /// can take longer than `timeout` in total. After a timeout or framing
+    /// error, drop the connection and reconnect before retrying. A late
+    /// acknowledgement would otherwise be read as the reply to the next
+    /// request. A display in PM Mode “Network Ready” (webOS Signage 4.0
+    /// and later) still accepts power on while off and takes several seconds
+    /// to start. Older displays need Wake-on-LAN instead, see [`wol`].
+    pub fn connect(
+        addr: impl std::net::ToSocketAddrs,
+        timeout: std::time::Duration,
+        id: u16,
+    ) -> Result<Self> {
+        if !(1..=1000).contains(&id) {
+            return Err(Error::InvalidId);
+        }
+        let mut last = None;
+        for a in addr.to_socket_addrs()? {
+            match std::net::TcpStream::connect_timeout(&a, timeout) {
+                Ok(stream) => {
+                    stream.set_read_timeout(Some(timeout))?;
+                    stream.set_write_timeout(Some(timeout))?;
+                    stream.set_nodelay(true)?;
+                    return Self::addressed(stream, id);
+                }
+                Err(e) => last = Some(e),
+            }
+        }
+        Err(last
+            .unwrap_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no address"))
+            .into())
     }
 }
 

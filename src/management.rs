@@ -1,4 +1,5 @@
-//! On-device queries and network notifications with caller-provided transports.
+//! On-device queries, SNMP control objects and network notifications with
+//! caller-provided transports.
 //! See [TV Device Information, getSystemInfo](https://webostv.developer.lge.com/develop/references/tv-device-information)
 //! and [SuperSign Control 1.9, p.59](https://www.lg.com/us/business/display-solutions/supersign-w-lite/downloads/LG_SuperSign_Control_v1_9_0_Eng.pdf#page=59).
 use crate::{Error, Result};
@@ -143,6 +144,129 @@ pub fn event(oid: &[u32], value: Binding<'_>) -> Result<Event> {
     })
 }
 
+/// Community string signage displays use for SNMP v2c reads and writes.
+/// Change it on the display where the menu allows it.
+pub const SNMP_COMMUNITY: &str = "lgecommer";
+
+/// Prefix shared by the control objects and the notifications decoded by
+/// [`event`] (`1.3.6.1.4.1.7824.300.3`).
+pub const SNMP_PREFIX: [u32; 9] = [1, 3, 6, 1, 4, 1, 7824, 300, 3];
+
+/// Control objects in the signage SNMP agent (v2c, UDP 161, see
+/// [`crate::platform::SNMP_PORT`] and [`SNMP_COMMUNITY`]). Every value is an
+/// octet string of at most 32 bytes. Apart from power off the agent does not
+/// define a value format, so test writes against the target display.
+/// Supply your own SNMP client.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Control {
+    /// Write only. `b"0"` turns the display off. SNMP cannot turn it back on;
+    /// use [`crate::wol`] or a network-ready display.
+    Power,
+    InputSelect,
+    AspectRatio,
+    ScreenMute,
+    VolumeMute,
+    VolumeControl,
+    Contrast,
+    Brightness,
+    Color,
+    Tint,
+    Sharpness,
+    OsdSelect,
+    RemoteControlLock,
+    Balance,
+    Standard3d,
+    ColorTemperature,
+    Extended3d,
+    IsmMethod,
+    EnergySaving,
+    AutoConfiguration,
+    ChannelTuning,
+    ChannelAddDelete,
+    /// Write only. Sends a remote control key.
+    Key,
+}
+
+impl Control {
+    /// Every object in OID order.
+    pub const ALL: &'static [Self] = {
+        use Control::*;
+        &[
+            Power,
+            InputSelect,
+            AspectRatio,
+            ScreenMute,
+            VolumeMute,
+            VolumeControl,
+            Contrast,
+            Brightness,
+            Color,
+            Tint,
+            Sharpness,
+            OsdSelect,
+            RemoteControlLock,
+            Balance,
+            Standard3d,
+            ColorTemperature,
+            Extended3d,
+            IsmMethod,
+            EnergySaving,
+            AutoConfiguration,
+            ChannelTuning,
+            ChannelAddDelete,
+            Key,
+        ]
+    };
+    /// Longest accepted value.
+    pub const MAX_LEN: usize = 32;
+    /// Value for a [`Control::Power`] write that turns the display off.
+    pub const POWER_OFF: &'static [u8] = b"0";
+
+    /// Last OID arc, 1 to 23.
+    pub fn index(self) -> u32 {
+        self as u32 + 1
+    }
+    /// Full object identifier, without the `.0` instance suffix.
+    pub fn oid(self) -> [u32; 10] {
+        let mut oid = [0; 10];
+        oid[..9].copy_from_slice(&SNMP_PREFIX);
+        oid[9] = self.index();
+        oid
+    }
+    /// Find the object for a full OID, with or without the `.0` suffix.
+    pub fn from_oid(oid: &[u32]) -> Option<Self> {
+        let oid = oid.strip_suffix(&[0]).unwrap_or(oid);
+        match oid.strip_prefix(&SNMP_PREFIX[..])? {
+            &[n @ 1..=23] => Some(Self::ALL[n as usize - 1]),
+            _ => None,
+        }
+    }
+    /// Dotted form for SNMP tools, for example `1.3.6.1.4.1.7824.300.3.1`.
+    pub fn dotted(self) -> String {
+        self.oid().map(|n| n.to_string()).join(".")
+    }
+    /// The agent answers GET for this object.
+    pub fn readable(self) -> bool {
+        !matches!(self, Self::Power | Self::Key)
+    }
+    /// Check a SET value (0 to 32 octets) and return it unchanged.
+    pub fn value(self, value: &[u8]) -> Result<&[u8]> {
+        if value.len() > Self::MAX_LEN {
+            return Err(Error::InvalidField("value"));
+        }
+        Ok(value)
+    }
+    /// Check a GET reply.
+    pub fn parse(self, value: Binding<'_>) -> Result<&[u8]> {
+        match value {
+            _ if !self.readable() => Err(Error::Unsupported),
+            Binding::Octets(b) if b.len() <= Self::MAX_LEN => Ok(b),
+            _ => Err(Error::InvalidReply),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -179,6 +303,53 @@ mod tests {
         ] {
             assert!(parse_info(bad.as_bytes()).is_err())
         }
+    }
+    #[test]
+    fn snmp_control() {
+        use Control::*;
+        assert_eq!(Power.dotted(), "1.3.6.1.4.1.7824.300.3.1");
+        assert_eq!(Key.oid(), [1, 3, 6, 1, 4, 1, 7824, 300, 3, 23]);
+        assert_eq!(Control::ALL.len(), 23);
+        for &c in Control::ALL {
+            assert_eq!(Control::from_oid(&c.oid()), Some(c));
+            let mut instance = c.oid().to_vec();
+            instance.push(0);
+            assert_eq!(Control::from_oid(&instance), Some(c));
+        }
+        assert_eq!(
+            Control::from_oid(&[1, 3, 6, 1, 4, 1, 7824, 300, 3, 24]),
+            None
+        );
+        assert_eq!(
+            Control::from_oid(&[1, 3, 6, 1, 4, 1, 7824, 300, 3, 1000]),
+            None
+        );
+        assert_eq!(Control::from_oid(&[1, 3, 6, 1, 4, 1, 7824, 300, 3]), None);
+        assert_eq!(Power.value(Control::POWER_OFF).unwrap(), b"0");
+        assert!(VolumeControl.value(&[b'1'; 32]).is_ok());
+        assert!(VolumeControl.value(&[b'1'; 33]).is_err());
+        assert_eq!(VolumeControl.value(b"").unwrap(), b"");
+        assert_eq!(Brightness.parse(Binding::Octets(b"")).unwrap(), b"");
+        assert_eq!(
+            Brightness
+                .parse(Binding::Octets(&[b'1'; 32]))
+                .unwrap()
+                .len(),
+            32
+        );
+        assert!(!Power.readable() && !Key.readable() && Brightness.readable());
+        assert_eq!(Brightness.parse(Binding::Octets(b"50")).unwrap(), b"50");
+        assert!(matches!(
+            Power.parse(Binding::Octets(b"1")),
+            Err(Error::Unsupported)
+        ));
+        assert!(Brightness.parse(Binding::Integer(50)).is_err());
+        assert!(Brightness.parse(Binding::Octets(&[b'0'; 33])).is_err());
+        // The notification table shares the prefix.
+        assert_eq!(
+            event(&Power.oid(), Binding::Octets(b"off")).unwrap(),
+            Event::PowerOff
+        );
     }
     #[test]
     fn traps() {
